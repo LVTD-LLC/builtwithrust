@@ -20,7 +20,7 @@ pub fn body(site_url: &str) -> Markup {
     let schema = serde_json::json!({
         "@context": "https://schema.org", "@graph": [
             {"@type": "Article", "@id": url, "url": url, "headline": "Rust terminal tools: choose your next step",
-             "datePublished": "2026-10-11", "dateModified": "2026-10-11",
+             "datePublished": "2026-10-11", "dateModified": "2026-11-30",
              "author": {"@type": "Organization", "name": "Built with Rust", "url": site_url}},
             {"@type": "BreadcrumbList", "itemListElement": [
                 {"@type": "ListItem", "position": 1, "name": "Projects", "item": site_url},
@@ -38,7 +38,7 @@ pub fn body(site_url: &str) -> Markup {
             p class="guide-lead" {
                 "Choose Rust terminal tools by the problem you want to solve: Alacritty changes the terminal window, Nushell changes how you work with structured data, Atuin helps retrieve command history, and Yazi helps navigate files. Try one change while keeping the rest of your setup. These projects are complementary, not interchangeable terminals."
             }
-            p class="small muted" { "By Built with Rust editorial · Published " time datetime="2026-10-11" { "October 11, 2026" } }
+            p class="small muted" { "By Built with Rust editorial · Published " time datetime="2026-10-11" { "October 11, 2026" } " · Yazi trial updated " time datetime="2026-11-30" { "November 30, 2026" } }
             p {
                 "An all-Rust setup is not the goal here. A useful change solves a problem you can name without breaking something you rely on. "
                 "This guide compares four catalog projects through a small trial, an acceptance check and a way back. It is an editorial selection framework, "
@@ -161,8 +161,9 @@ pub fn body(site_url: &str) -> Markup {
                 p {
                     "Check two outcomes separately: did the file browser help you locate the file, and did your shell end up where you expected? "
                     "Plain navigation inside Yazi does not change the parent shell's directory. Its shell-specific wrapper supplies that behavior on exit. "
-                    "You can evaluate browsing first, then add the appropriate wrapper only if returning to the selected directory is useful. "
-                    "Do not copy one shell's wrapper into a different shell's configuration."
+                    "To try it, start the documented wrapper from your sample folder, enter a subdirectory (highlighting it is not enough), and press " code { "q" } ". "
+                    "Check the path in your shell: it should now be the subdirectory. Start the wrapper again from the sample folder, enter the same subdirectory, and press " code { "Q" } " instead. "
+                    "With the default key bindings, uppercase Q quits without changing the shell directory."
                 }
                 p {
                     "Previews introduce another boundary. The " a href="https://yazi-rs.github.io/docs/installation/" { "installation documentation" }
