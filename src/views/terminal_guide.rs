@@ -161,8 +161,9 @@ pub fn body(site_url: &str) -> Markup {
                 p {
                     "Check two outcomes separately: did the file browser help you locate the file, and did your shell end up where you expected? "
                     "Plain navigation inside Yazi does not change the parent shell's directory. Its shell-specific wrapper supplies that behavior on exit. "
-                    "You can evaluate browsing first, then add the appropriate wrapper only if returning to the selected directory is useful. "
-                    "Do not copy one shell's wrapper into a different shell's configuration."
+                    "To try it, start the documented wrapper from your sample folder, enter a subdirectory (highlighting it is not enough), and press " code { "q" } ". "
+                    "Check the path in your shell: it should now be the subdirectory. Start the wrapper again from the sample folder, enter the same subdirectory, and press " code { "Q" } " instead. "
+                    "With the default key bindings, uppercase Q quits without changing the shell directory."
                 }
                 p {
                     "Previews introduce another boundary. The " a href="https://yazi-rs.github.io/docs/installation/" { "installation documentation" }

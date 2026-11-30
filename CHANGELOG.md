@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-11-30
+
+- Clarify how to leave Yazi in a chosen directory or return to the original one in the terminal tools guide.
+
 ## 2026-11-27
 
 - Show how two Rust websites use Rust before the category filters, with links to their project details.
