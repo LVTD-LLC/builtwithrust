@@ -245,7 +245,7 @@ pub async fn sitemap(State(state): State<SharedState>, headers: HeaderMap) -> Re
         "<url><loc>{base}/guides/difftastic-vs-git-diff</loc><lastmod>2026-10-26T21:38:00Z</lastmod></url>"
     ));
     xml.push_str(&format!("<url><loc>{base}/guides/rust-python-tools</loc><lastmod>2026-10-10</lastmod></url>"));
-    xml.push_str(&format!("<url><loc>{base}/guides/rust-terminal-tools</loc><lastmod>2026-10-11</lastmod></url>"));
+    xml.push_str(&format!("<url><loc>{base}/guides/rust-terminal-tools</loc><lastmod>2026-11-30</lastmod></url>"));
     xml.push_str(&format!("<url><loc>{base}/guides/zed-vs-lapce</loc><lastmod>2026-10-13</lastmod></url>"));
     xml.push_str(&format!("<url><loc>{base}/guides/hurl-http-tests</loc><lastmod>2026-10-25</lastmod></url>"));
     for c in db::categories_with_counts(&state.pool).await? {
