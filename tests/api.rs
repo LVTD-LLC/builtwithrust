@@ -920,7 +920,7 @@ async fn terminal_guide_is_discoverable_canonical_and_cached() {
     let (_, _, sitemap) = send(&app, get("/sitemap.xml")).await;
     assert!(
         sitemap.contains(
-            "<url><loc>http://test.local/guides/rust-terminal-tools</loc><lastmod>2026-10-11</lastmod></url>"
+            "<url><loc>http://test.local/guides/rust-terminal-tools</loc><lastmod>2026-11-30</lastmod></url>"
         )
     );
     for inbound in [
