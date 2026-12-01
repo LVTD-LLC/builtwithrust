@@ -68,6 +68,7 @@ pub fn body(site_url: &str) -> Markup {
             }
             section aria-labelledby="uv" {
                 h2 id="uv" { "uv: change how the project environment is managed" }
+                p { a href="/guides/uv-lock-check-vs-sync" { "Compare a uv lockfile check with an environment sync" } " before adopting a sync command in CI." }
                 p {
                     a href="/projects/uv" { "uv" } " is Astral’s Python package and project manager, written in Rust. "
                     "It manages dependencies, virtual environments and Python versions. It can also install and run packaged command-line tools. "
