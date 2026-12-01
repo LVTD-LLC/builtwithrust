@@ -11,7 +11,7 @@ pub fn body(site_url: &str) -> Markup {
         ]
     });
     html! {
-            article class="page guide" {
+            article class="python-guide page" {
                 nav class="small muted" aria-label="Breadcrumb" { a href="/" { "Projects" } " / " a href="/guides" { "Guides" } }
                 h1 { (title) }
                 p class="small muted" { "Built with Rust editorial · " time datetime="2026-12-01" { "December 1, 2026" } }
@@ -20,7 +20,7 @@ pub fn body(site_url: &str) -> Markup {
     p { "The " a href="/projects/uv" { "uv project listing" } " introduces Astral's Rust-built Python package and project manager. If the problem is slow lint feedback rather than a missing dependency, the " a href="/guides/rust-python-tools" { "Python tools guide" } " distinguishes uv's job from Ruff's and Polars'. Here we'll evaluate just one reason to adopt uv: detecting a dependency handoff that looks complete but isn't." }
     h2 id="choose" { "Which command should own the check?" }
     p { "Think of the files as a shopping list, a receipt and a cupboard. The dependency list describes what you want; the lock records a resolution; the environment contains what Python can use. Reading the receipt doesn't count what's in the cupboard. Equally, filling the cupboard from yesterday's receipt doesn't tell you whether somebody changed today's list. Astral's " a href="https://docs.astral.sh/uv/concepts/projects/layout/" { "guide to project files" } " explains what belongs in version control: keep the project metadata and the lockfile, not the machine's virtual environment." }
-    div class="table-wrap" { table {
+    div class="task-table-wrap" tabindex="0" role="region" aria-label="uv command comparison" { table class="task-table" {
     thead { tr { th scope="col" { "What has to be true?" } th scope="col" { "Command" } th scope="col" { "Still unproven" } } }
     tbody {
     tr { th scope="row" { "The lock still satisfies the project" } td { code { "uv lock --check" } } td { "The runner has the packages installed." } }
