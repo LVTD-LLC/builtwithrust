@@ -245,6 +245,9 @@ pub fn show(
                     p class="muted" { "Sources checked " time datetime="2026-10-14" { "October 14, 2026" } "." }
                 }
             }
+            @if p.slug == "uv" {
+                p { a href="/guides/uv-lock-check-vs-sync" { "When to use uv lock --check, sync --locked or sync --frozen" } }
+            }
             @if matches!(p.slug.as_str(), "uv" | "ruff" | "polars") {
                 section class="task-guide" aria-labelledby="python-guide-title" {
                     h2 id="python-guide-title" { "Where this fits in a Python workflow" }

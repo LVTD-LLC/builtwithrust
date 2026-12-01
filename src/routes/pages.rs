@@ -122,6 +122,19 @@ pub async fn polars_csv_guide(State(state): State<SharedState>, headers: HeaderM
     .await
 }
 
+pub async fn uv_guide(State(state): State<SharedState>, headers: HeaderMap) -> Result<Response, AppError> {
+    cached_html(&state, &headers, "/guides/uv-lock-check-vs-sync".into(), || async {
+        Ok(page(
+            &state,
+            "uv lock --check vs uv sync: what each proves",
+            "See what uv checks in pyproject.toml, uv.lock and .venv. Use an offline Python project to compare locked and frozen syncs before choosing a CI check.",
+            "/guides/uv-lock-check-vs-sync",
+            crate::views::uv_guide::body(&state.cfg.site_url),
+        ))
+    })
+    .await
+}
+
 pub async fn ripgrep_guide(State(state): State<SharedState>, headers: HeaderMap) -> Result<Response, AppError> {
     cached_html(&state, &headers, "/guides/ripgrep-hidden-ignored-files".into(), || async {
         Ok(page(

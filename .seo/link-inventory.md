@@ -35,3 +35,5 @@ Current 61-URL inventory and measurements are retained in private Rowset history
 - `/categories/productivity#command-queue-workflows` — task-specific discovery to the existing Pueue guide and project, with terminal-history/navigation contrast; added November 17 without changing guide or listing metadata.
 
 - `/guides/ripgrep-hidden-ignored-files` — diagnose missing ripgrep content matches; inbounds from Guides, the homepage and fd project listing. Private brief: `builtwithrust:weekly-brief:2026-11-24:ripgrep-hidden-ignored-files` in the configured SEO history dataset.
+
+- `/guides/uv-lock-check-vs-sync` — uv lock checks and environment sync; linked from Guides, the uv project, and the Python tool guide. Private brief: `builtwithrust:weekly-brief:2026-12-01:uv-lock-check-vs-sync`.

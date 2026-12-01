@@ -964,12 +964,14 @@ async fn standalone_guides_are_discoverable_canonical_and_cached_without_filter_
         "miniserve",
         "pueue",
         "fd",
+        "uv",
         "unrelated-tool",
     ] {
         let (status, _, _) = send(&app, admin_json("POST", "/api/admin/projects", sample_project(slug))).await;
         assert_eq!(status, StatusCode::OK);
     }
     for (path, headline, published, projects) in [
+        ("/guides/uv-lock-check-vs-sync", "uv lock --check vs uv sync: what each proves", "2026-12-01", vec!["uv"]),
         ("/guides/ripgrep-hidden-ignored-files", "ripgrep: search hidden and ignored files", "2026-11-24", vec!["fd"]),
         ("/guides/pueue-task-queue", "Pueue task queue: verify success", "2026-11-17", vec!["pueue"]),
         ("/guides/dufs-vs-miniserve", "Dufs vs miniserve: who can write?", "2026-11-03", vec!["dufs", "miniserve"]),
@@ -1066,7 +1068,7 @@ async fn standalone_guides_are_discoverable_canonical_and_cached_without_filter_
     assert_eq!(status, StatusCode::OK);
     assert!(body.contains("rel=\"canonical\" href=\"http://test.local/guides\""));
     assert!(body.contains("\"@type\":\"CollectionPage\""));
-    assert!(body.contains("\"dateModified\":\"2026-11-24\""));
+    assert!(body.contains("\"dateModified\":\"2026-12-01\""));
     assert_eq!(body.matches("<h1>").count(), 1);
     assert!(state.cache.get("/guides").is_some());
     let conditional =

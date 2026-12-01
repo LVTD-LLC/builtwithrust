@@ -249,3 +249,7 @@
 ## 2026-11-24 — ripgrep search coverage
 
 - Added a native guide to hidden and ignored files in ripgrep with a reproducible search exercise. Linked it from Guides, the homepage and the fd listing, and included the canonical URL in the sitemap.
+
+## 2026-12-01
+
+- Added a uv guide comparing lockfile freshness and environment sync with an offline exercise.
