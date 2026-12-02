@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-02
+
+- Replace the Ruff listing’s blanket speed claim with a practical distinction between linting and formatting, and a migration check for Flake8 users.
+
 ## 2026-11-30
 
 - Clarify how to leave Yazi in a chosen directory or return to the original one in the terminal tools guide.
