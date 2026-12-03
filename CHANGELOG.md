@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-03
+
+- Replace the uv listing’s blanket speed claim with guidance for migrating requirements files and pip index settings.
+
 ## 2026-12-02
 
 - Replace the Ruff listing’s blanket speed claim with a practical distinction between linting and formatting, and a migration check for Flake8 users.
