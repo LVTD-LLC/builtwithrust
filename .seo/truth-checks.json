@@ -75,5 +75,17 @@
       "guaranteed permanent",
       "end-to-end encrypted"
     ]
+  },
+  {
+    "claim": "uv listing distinguishes pip and uv package index configuration",
+    "paths": [
+      "seed/projects.json"
+    ],
+    "must_match": [
+      "uv does not read pip.conf or PIP_INDEX_URL"
+    ],
+    "must_not_match": [
+      "single Rust binary that is 10 to 100 times faster"
+    ]
   }
 ]

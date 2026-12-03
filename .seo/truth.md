@@ -78,3 +78,7 @@ The existing Productivity category owns the narrow Dust/dua accounting chooser a
 ## Niri compatibility checkpoint — verified 2026-11-16
 
 Pinned official [Xwayland](https://github.com/niri-wm/niri/blob/689c1e914a5af782a476e433b79c15554bf5a312/docs/wiki/Xwayland.md), [desktop services](https://github.com/niri-wm/niri/blob/689c1e914a5af782a476e433b79c15554bf5a312/docs/wiki/Important-Software.md) and [screencasting](https://github.com/niri-wm/niri/blob/689c1e914a5af782a476e433b79c15554bf5a312/docs/wiki/Screencasting.md) describe a compositor, not a complete desktop environment. Since 25.08 automatic X11 integration requires xwayland-satellite >=0.7 on PATH; fixed-coordinate X11 applications have documented limitations. Portal-based screencasting needs a session, D-Bus, PipeWire and the GNOME portal. The listing adds a suggested per-requirement acceptance checklist, not a performed desktop, hardware, remote-client compatibility or security test. A visible capture is not proof of remote input or unattended access. Preserve metadata, catalog snapshots and older experiments.
+
+## uv migration — verified 2026-12-03
+
+[Astral’s benchmark](https://docs.astral.sh/uv/) compares uv with pip on specific workloads, not every tool uv can replace. Its [compatibility guide](https://docs.astral.sh/uv/pip/compatibility/) documents that pip configuration files and pip-specific environment variables are not read by uv.
