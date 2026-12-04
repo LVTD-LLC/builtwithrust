@@ -5,7 +5,7 @@ The existing PostHog `$autocapture` event receives these properties from HTML
 No separate event, listener, redirect or request-time network call is added.
 
 - `bwr-action`: `project_open` on shared project cards, `website_visit` on the
-  detail-page website button, or `repository_visit` on its repository button.
+  detail-page website button, `release_visit` on rqbit’s official downloads link, or `repository_visit` on its repository button.
 - `bwr-project`: the already-public catalog slug, never an internal database ID.
 - `bwr-surface`: `project_card` or `project_detail`.
 - `bwr-schema`: `1`.

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-04
+
+- Give rqbit visitors separate links for desktop and CLI downloads and for browsing the source code.
+
 ## 2026-12-03
 
 - Replace the uv listing’s blanket speed claim with guidance for migrating requirements files and pip index settings.
