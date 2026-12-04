@@ -24,11 +24,21 @@ pub fn show(
                     p class="tagline-lg" { (p.tagline) }
                 }
                 div class="project-actions" {
-                    a class="btn btn-primary" href=(p.outbound_url()) rel="noopener nofollow" target="_blank"
-                        data-ph-capture-attribute-bwr-action="website_visit"
-                        data-ph-capture-attribute-bwr-project=(p.slug)
-                        data-ph-capture-attribute-bwr-surface="project_detail"
-                        data-ph-capture-attribute-bwr-schema="1" { "Visit " (p.domain()) (external_icon()) }
+                    @if p.slug == "rqbit" && p.website_url.trim_end_matches('/') == "https://github.com/ikatson/rqbit"
+                        && p.repo_url.as_deref().map(|url| url.trim_end_matches('/')) == Some("https://github.com/ikatson/rqbit") {
+                        a class="btn btn-primary" href="https://github.com/ikatson/rqbit/releases/latest?ref=builtwithrust.com"
+                            rel="noopener nofollow" target="_blank"
+                            data-ph-capture-attribute-bwr-action="release_visit"
+                            data-ph-capture-attribute-bwr-project=(p.slug)
+                            data-ph-capture-attribute-bwr-surface="project_detail"
+                            data-ph-capture-attribute-bwr-schema="1" { "Desktop and CLI downloads" (external_icon()) }
+                    } @else {
+                        a class="btn btn-primary" href=(p.outbound_url()) rel="noopener nofollow" target="_blank"
+                            data-ph-capture-attribute-bwr-action="website_visit"
+                            data-ph-capture-attribute-bwr-project=(p.slug)
+                            data-ph-capture-attribute-bwr-surface="project_detail"
+                            data-ph-capture-attribute-bwr-schema="1" { "Visit " (p.domain()) (external_icon()) }
+                    }
                     @if let Some(profile) = twitter {
                         a class="btn" href=(profile) rel="noopener nofollow" target="_blank" { "Twitter/X" (external_icon()) }
                     }
