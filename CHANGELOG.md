@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-07
+
+- Explain what a ReGreet login screen needs before switching: preview mode, theme files, compositor settings, the greetd session and writable state and log folders.
+
 ## 2026-12-04
 
 - Give rqbit visitors separate links for desktop and CLI downloads and for browsing the source code.

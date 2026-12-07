@@ -1204,3 +1204,36 @@ async fn infrastructure_process_filter_link_requires_a_published_bottom_listing(
     assert!(!send(&app, get(category)).await.2.contains(link));
     assert_eq!(send(&app, get("/projects/bottom")).await.0, StatusCode::NOT_FOUND);
 }
+
+#[tokio::test]
+async fn regreet_setup_context_is_scoped_cached_and_dated_in_sitemap() {
+    let (_state, app, _dir) = app().await;
+    let mut regreet = sample_project("regreet");
+    regreet["name"] = json!("ReGreet");
+    regreet["category"] = json!("productivity");
+    let (status, _, _) = send(&app, admin_json("POST", "/api/admin/projects", regreet)).await;
+    assert_eq!(status, StatusCode::OK);
+    let (status, headers, body) = send(&app, get("/projects/regreet")).await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(body.contains("<title>ReGreet: Linux login greeter for greetd"));
+    assert!(body.contains("Rust GTK4 login greeter for greetd under Wayland"));
+    assert!(body.contains("id=\"regreet-setup\""));
+    assert!(body.contains("regreet --demo"));
+    assert!(body.contains("dbus-run-session cage -s -mlast -d -- regreet"));
+    assert!(body.contains("href=\"/projects/niri#niri-compatibility\""));
+    assert!(body.contains("ReGreet/blob/290e6f8d65b7034c5b63bc950a20bcf8277ebe5f/README.md"));
+    assert!(body.contains("href=\"http://test.local/projects/regreet\""));
+    assert_eq!(body.matches("<h1").count(), 1);
+    let conditional = Request::get("/projects/regreet")
+        .header(header::IF_NONE_MATCH, &headers[header::ETAG])
+        .body(Body::empty())
+        .unwrap();
+    assert_eq!(send(&app, conditional).await.0, StatusCode::NOT_MODIFIED);
+    send(&app, admin_json("POST", "/api/admin/projects", sample_project("unrelated"))).await;
+    let (_, _, body) = send(&app, get("/projects/unrelated")).await;
+    assert!(!body.contains("regreet-setup"));
+    assert!(!body.contains("login greeter for greetd"));
+    let (_, _, sitemap) = send(&app, get("/sitemap.xml")).await;
+    let modified = sitemap.split("/projects/regreet</loc><lastmod>").nth(1).unwrap().split('<').next().unwrap();
+    assert!(modified >= "2026-12-07T00:00:00Z");
+}
