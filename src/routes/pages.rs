@@ -318,6 +318,11 @@ pub async fn project(
                 "Rustpad: collaborative code editor",
                 "Explore Rustpad’s Rust-powered browser editor, source code and self-hosting options. Check default memory-only storage versus optional SQLite persistence.".to_string(),
             )
+        } else if p.slug == "regreet" {
+            (
+                "ReGreet: Linux login greeter for greetd",
+                "ReGreet is a Rust GTK4 login greeter for greetd under Wayland. Check its config file, CSS theming, demo mode and Cage setup before switching.".to_string(),
+            )
         } else if p.slug == "pueue" {
             (
                 "Pueue: Rust task queue for shell commands",

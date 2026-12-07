@@ -18,6 +18,7 @@ pub mod project;
 pub mod pueue_guide;
 pub mod python_guide;
 pub mod qsv_guide;
+pub mod regreet_context;
 pub mod ripgrep_guide;
 pub mod rustic_guide;
 pub mod rustpad_context;
