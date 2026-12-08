@@ -2,6 +2,7 @@
 
 ## 2026-12-08
 
+- Explain which shadowsocks-rust binary does what, link its release binaries separately from the source, and add a tested loopback check for keys, UDP and shared URLs.
 - Publish a guide to fclones duplicate cleanup: which copy is kept by default, protecting originals with full-path patterns, rescanning changed files, quarantining duplicates and measuring the space actually freed.
 
 ## 2026-12-07

@@ -1244,3 +1244,40 @@ async fn regreet_setup_context_is_scoped_cached_and_dated_in_sitemap() {
     let modified = sitemap.split("/projects/regreet</loc><lastmod>").nth(1).unwrap().split('<').next().unwrap();
     assert!(modified >= "2026-12-07T00:00:00Z");
 }
+
+#[tokio::test]
+async fn shadowsocks_listing_separates_releases_and_scopes_loopback_check() {
+    let (_state, app, _dir) = app().await;
+    let mut ss = sample_project("shadowsocks-rust");
+    ss["name"] = json!("shadowsocks-rust");
+    ss["category"] = json!("infrastructure");
+    ss["website_url"] = json!("https://github.com/shadowsocks/shadowsocks-rust");
+    ss["repo_url"] = json!("https://github.com/shadowsocks/shadowsocks-rust");
+    let (status, _, _) = send(&app, admin_json("POST", "/api/admin/projects", ss)).await;
+    assert_eq!(status, StatusCode::OK);
+    let (status, headers, body) = send(&app, get("/projects/shadowsocks-rust")).await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(body.contains("<title>shadowsocks-rust: sslocal, ssserver &amp; binaries"));
+    assert!(body.contains("releases/latest?ref=builtwithrust.com"));
+    assert!(body.contains("data-ph-capture-attribute-bwr-action=\"release_visit\""));
+    assert!(body.contains("data-ph-capture-attribute-bwr-action=\"repository_visit\""));
+    assert!(!body.contains("data-ph-capture-attribute-bwr-action=\"website_visit\""));
+    assert!(body.contains("id=\"shadowsocks-loopback\""));
+    assert!(body.contains("ssservice genkey -m 2022-blake3-aes-256-gcm"));
+    assert!(body.contains("expecting 32 bytes, but found 16 bytes"));
+    assert!(body.contains("shadowsocks-rust/blob/5ba1f03a5fc2b5a3d9923322896c0fba3278ff74/README.md"));
+    assert_eq!(body.matches("<h1").count(), 1);
+    let conditional = Request::get("/projects/shadowsocks-rust")
+        .header(header::IF_NONE_MATCH, &headers[header::ETAG])
+        .body(Body::empty())
+        .unwrap();
+    assert_eq!(send(&app, conditional).await.0, StatusCode::NOT_MODIFIED);
+    send(&app, admin_json("POST", "/api/admin/projects", sample_project("unrelated"))).await;
+    let (_, _, body) = send(&app, get("/projects/unrelated")).await;
+    assert!(!body.contains("shadowsocks-loopback"));
+    assert!(!body.contains("release_visit"));
+    let (_, _, sitemap) = send(&app, get("/sitemap.xml")).await;
+    let modified =
+        sitemap.split("/projects/shadowsocks-rust</loc><lastmod>").nth(1).unwrap().split('<').next().unwrap();
+    assert!(modified >= "2026-12-08T00:00:00Z");
+}

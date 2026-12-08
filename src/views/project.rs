@@ -32,6 +32,14 @@ pub fn show(
                             data-ph-capture-attribute-bwr-project=(p.slug)
                             data-ph-capture-attribute-bwr-surface="project_detail"
                             data-ph-capture-attribute-bwr-schema="1" { "Desktop and CLI downloads" (external_icon()) }
+                    } @else if p.slug == "shadowsocks-rust" && p.website_url.trim_end_matches('/') == "https://github.com/shadowsocks/shadowsocks-rust"
+                        && p.repo_url.as_deref().map(|url| url.trim_end_matches('/')) == Some("https://github.com/shadowsocks/shadowsocks-rust") {
+                        a class="btn btn-primary" href="https://github.com/shadowsocks/shadowsocks-rust/releases/latest?ref=builtwithrust.com"
+                            rel="noopener nofollow" target="_blank"
+                            data-ph-capture-attribute-bwr-action="release_visit"
+                            data-ph-capture-attribute-bwr-project=(p.slug)
+                            data-ph-capture-attribute-bwr-surface="project_detail"
+                            data-ph-capture-attribute-bwr-schema="1" { "Release binaries" (external_icon()) }
                     } @else {
                         a class="btn btn-primary" href=(p.outbound_url()) rel="noopener nofollow" target="_blank"
                             data-ph-capture-attribute-bwr-action="website_visit"
@@ -160,6 +168,9 @@ pub fn show(
             }
             @if p.slug == "regreet" {
                 (super::regreet_context::context())
+            }
+            @if p.slug == "shadowsocks-rust" {
+                (super::shadowsocks_context::context())
             }
             @if p.slug == "fd" {
                 section class="task-guide prose" aria-labelledby="fd-content-search" {

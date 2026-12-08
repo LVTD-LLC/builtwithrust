@@ -321,6 +321,11 @@ pub async fn project(
                 "rqbit: BitTorrent desktop app & web UI",
                 "rqbit is a Rust BitTorrent client with a Tauri desktop app, CLI and web UI. Explore streaming support, source code and official project links.".to_string(),
             )
+        } else if p.slug == "shadowsocks-rust" {
+            (
+                "shadowsocks-rust: sslocal, ssserver & binaries",
+                "shadowsocks-rust is the Rust Shadowsocks client and server. See what sslocal, ssserver and ssurl do, get release binaries and test both ends locally first.".to_string(),
+            )
         } else if p.slug == "caligula" {
             (
                 "Caligula: Rust disk imaging for USB & SD",
