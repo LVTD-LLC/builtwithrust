@@ -64,6 +64,9 @@ pub fn workflows(site_url: &str, projects: &[Project]) -> Markup {
                 "This is a small functional check, not a speed comparison, deletion-safety test or promise about reclaimable space. "
                 "It does not test compression, filesystem clones, other platforms or a live cleanup. "
                 "Keep exploration separate from removal; review ownership and recovery needs before deleting real data. "
+                "If the space is taken by identical copies, "
+                a href="/guides/fclones-duplicate-cleanup" { "control which duplicate fclones keeps" }
+                " and move the rest to a quarantine folder before deleting anything. "
                 "For a terminal file manager rather than disk accounting, see the "
                 a href="/guides/rust-terminal-tools" { "Rust terminal workflow guide" } "."
             }

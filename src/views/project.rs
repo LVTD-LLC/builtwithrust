@@ -261,6 +261,9 @@ pub fn show(
             @if p.slug == "uv" {
                 p { a href="/guides/uv-lock-check-vs-sync" { "When to use uv lock --check, sync --locked or sync --frozen" } }
             }
+            @if p.slug == "fclones" {
+                p { a href="/guides/fclones-duplicate-cleanup" { "Choose which duplicate fclones keeps before you remove anything" } }
+            }
             @if matches!(p.slug.as_str(), "uv" | "ruff" | "polars") {
                 section class="task-guide" aria-labelledby="python-guide-title" {
                     h2 id="python-guide-title" { "Where this fits in a Python workflow" }

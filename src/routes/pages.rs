@@ -122,6 +122,19 @@ pub async fn polars_csv_guide(State(state): State<SharedState>, headers: HeaderM
     .await
 }
 
+pub async fn fclones_guide(State(state): State<SharedState>, headers: HeaderMap) -> Result<Response, AppError> {
+    cached_html(&state, &headers, "/guides/fclones-duplicate-cleanup".into(), || async {
+        Ok(page(
+            &state,
+            "fclones: control which duplicate survives",
+            "fclones keeps the copy its report lists first. Use a disposable Linux lab to protect originals, quarantine duplicates and measure the space freed.",
+            "/guides/fclones-duplicate-cleanup",
+            crate::views::fclones_guide::body(&state.cfg.site_url),
+        ))
+    })
+    .await
+}
+
 pub async fn uv_guide(State(state): State<SharedState>, headers: HeaderMap) -> Result<Response, AppError> {
     cached_html(&state, &headers, "/guides/uv-lock-check-vs-sync".into(), || async {
         Ok(page(
