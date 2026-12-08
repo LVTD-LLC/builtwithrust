@@ -38,6 +38,7 @@ pub fn router(state: SharedState) -> Router {
         .route("/projects/{slug}", get(pages::project))
         .route("/projects/{slug}/card.png", get(social_card::get))
         .route("/guides", get(pages::guides))
+        .route("/guides/fclones-duplicate-cleanup", get(pages::fclones_guide))
         .route("/guides/uv-lock-check-vs-sync", get(pages::uv_guide))
         .route("/guides/ripgrep-hidden-ignored-files", get(pages::ripgrep_guide))
         .route("/guides/pueue-task-queue", get(pages::pueue_guide))

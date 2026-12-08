@@ -965,12 +965,19 @@ async fn standalone_guides_are_discoverable_canonical_and_cached_without_filter_
         "pueue",
         "fd",
         "uv",
+        "fclones",
         "unrelated-tool",
     ] {
         let (status, _, _) = send(&app, admin_json("POST", "/api/admin/projects", sample_project(slug))).await;
         assert_eq!(status, StatusCode::OK);
     }
     for (path, headline, published, projects) in [
+        (
+            "/guides/fclones-duplicate-cleanup",
+            "fclones: control which duplicate survives",
+            "2026-12-08",
+            vec!["fclones"],
+        ),
         ("/guides/uv-lock-check-vs-sync", "uv lock --check vs uv sync: what each proves", "2026-12-01", vec!["uv"]),
         ("/guides/ripgrep-hidden-ignored-files", "ripgrep: search hidden and ignored files", "2026-11-24", vec!["fd"]),
         ("/guides/pueue-task-queue", "Pueue task queue: verify success", "2026-11-17", vec!["pueue"]),
@@ -1068,7 +1075,7 @@ async fn standalone_guides_are_discoverable_canonical_and_cached_without_filter_
     assert_eq!(status, StatusCode::OK);
     assert!(body.contains("rel=\"canonical\" href=\"http://test.local/guides\""));
     assert!(body.contains("\"@type\":\"CollectionPage\""));
-    assert!(body.contains("\"dateModified\":\"2026-12-01\""));
+    assert!(body.contains("\"dateModified\":\"2026-12-08\""));
     assert_eq!(body.matches("<h1>").count(), 1);
     assert!(state.cache.get("/guides").is_some());
     let conditional =

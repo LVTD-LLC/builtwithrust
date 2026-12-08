@@ -37,3 +37,5 @@ Current 61-URL inventory and measurements are retained in private Rowset history
 - `/guides/ripgrep-hidden-ignored-files` — diagnose missing ripgrep content matches; inbounds from Guides, the homepage and fd project listing. Private brief: `builtwithrust:weekly-brief:2026-11-24:ripgrep-hidden-ignored-files` in the configured SEO history dataset.
 
 - `/guides/uv-lock-check-vs-sync` — uv lock checks and environment sync; linked from Guides, the uv project, and the Python tool guide. Private brief: `builtwithrust:weekly-brief:2026-12-01:uv-lock-check-vs-sync`.
+
+- `/guides/fclones-duplicate-cleanup` — fclones duplicate cleanup: control which copy survives, full-path `--keep-path`, stale-report rescans, quarantine with `move`, measure freed space with du. Anchors: "control which duplicate fclones keeps"; "fclones duplicate cleanup guide"; "protect originals before removing duplicates"; "quarantine duplicates with fclones". Inbounds from Guides, the fclones listing and `/categories/productivity#disk-usage-workflows`. Private brief: `builtwithrust:weekly-brief:2026-12-08:fclones-duplicate-cleanup`; run `builtwithrust:weekly-content:2026-12-08`.
