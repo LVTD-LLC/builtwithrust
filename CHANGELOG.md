@@ -3,6 +3,7 @@
 ## 2026-12-09
 
 - Answer whether Tauri is written in Rust on its listing: which parts are Rust, which webview each platform uses, what a new Tauri 2 project contains, what to check before choosing it, and apps in the directory built with it.
+- Keep the Tauri listing's code examples scrolling inside their boxes on phones instead of widening the page.
 
 ## 2026-12-08
 
