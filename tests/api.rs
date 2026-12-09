@@ -1299,6 +1299,8 @@ async fn tauri_listing_explains_rust_scope_and_is_scoped_cached_and_dated() {
     assert!(body.contains("href=\"/projects/en-croissant\""));
     assert!(body.contains("href=\"/?stack=tauri\""));
     assert!(body.contains("https://v2.tauri.app/reference/webview-versions/"));
+    assert!(body.contains("tauri-context"));
+    assert!(include_str!("../assets/style.css").contains(".tauri-context pre code"));
     assert!(body.contains("data-ph-capture-attribute-bwr-action=\"website_visit\""));
     assert_eq!(body.matches("<h1").count(), 1);
     let conditional = Request::get("/projects/tauri")
