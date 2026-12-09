@@ -1281,3 +1281,35 @@ async fn shadowsocks_listing_separates_releases_and_scopes_loopback_check() {
         sitemap.split("/projects/shadowsocks-rust</loc><lastmod>").nth(1).unwrap().split('<').next().unwrap();
     assert!(modified >= "2026-12-08T00:00:00Z");
 }
+
+#[tokio::test]
+async fn tauri_listing_explains_rust_scope_and_is_scoped_cached_and_dated() {
+    let (_state, app, _dir) = app().await;
+    let mut tauri = sample_project("tauri");
+    tauri["name"] = json!("Tauri");
+    tauri["category"] = json!("frameworks");
+    let (status, _, _) = send(&app, admin_json("POST", "/api/admin/projects", tauri)).await;
+    assert_eq!(status, StatusCode::OK);
+    let (status, headers, body) = send(&app, get("/projects/tauri")).await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(body.contains("<title>Tauri: Rust desktop &amp; mobile app framework"));
+    assert!(body.contains("id=\"tauri-rust\""));
+    assert!(body.contains("Is Tauri written in Rust?"));
+    assert!(body.contains("tauri::generate_handler![greet]"));
+    assert!(body.contains("href=\"/projects/en-croissant\""));
+    assert!(body.contains("href=\"/?stack=tauri\""));
+    assert!(body.contains("https://v2.tauri.app/reference/webview-versions/"));
+    assert!(body.contains("data-ph-capture-attribute-bwr-action=\"website_visit\""));
+    assert_eq!(body.matches("<h1").count(), 1);
+    let conditional = Request::get("/projects/tauri")
+        .header(header::IF_NONE_MATCH, &headers[header::ETAG])
+        .body(Body::empty())
+        .unwrap();
+    assert_eq!(send(&app, conditional).await.0, StatusCode::NOT_MODIFIED);
+    send(&app, admin_json("POST", "/api/admin/projects", sample_project("unrelated"))).await;
+    let (_, _, body) = send(&app, get("/projects/unrelated")).await;
+    assert!(!body.contains("tauri-rust"));
+    let (_, _, sitemap) = send(&app, get("/sitemap.xml")).await;
+    let modified = sitemap.split("/projects/tauri</loc><lastmod>").nth(1).unwrap().split('<').next().unwrap();
+    assert!(modified >= "2026-12-09T00:00:00Z");
+}

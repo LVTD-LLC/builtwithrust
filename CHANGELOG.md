@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-09
+
+- Answer whether Tauri is written in Rust on its listing: which parts are Rust, which webview each platform uses, what a new Tauri 2 project contains, what to check before choosing it, and apps in the directory built with it.
+
 ## 2026-12-08
 
 - Explain which shadowsocks-rust binary does what, link its release binaries separately from the source, and add a tested loopback check for keys, UDP and shared URLs.
