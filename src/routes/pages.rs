@@ -326,6 +326,11 @@ pub async fn project(
                 "shadowsocks-rust: sslocal, ssserver & binaries",
                 "shadowsocks-rust is the Rust Shadowsocks client and server. See what sslocal, ssserver and ssurl do, get release binaries and test both ends locally first.".to_string(),
             )
+        } else if p.slug == "tauri" {
+            (
+                "Tauri: Rust desktop & mobile app framework",
+                "Is Tauri Rust? Its core and app backend are Rust; the UI is a web frontend in the system webview. See a starter project's files and apps built with Tauri.".to_string(),
+            )
         } else if p.slug == "caligula" {
             (
                 "Caligula: Rust disk imaging for USB & SD",
