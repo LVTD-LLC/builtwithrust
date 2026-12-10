@@ -1315,3 +1315,34 @@ async fn tauri_listing_explains_rust_scope_and_is_scoped_cached_and_dated() {
     let modified = sitemap.split("/projects/tauri</loc><lastmod>").nth(1).unwrap().split('<').next().unwrap();
     assert!(modified >= "2026-12-09T00:00:00Z");
 }
+
+#[tokio::test]
+async fn zed_listing_explains_rust_scope_and_is_scoped_cached_and_dated() {
+    let (_state, app, _dir) = app().await;
+    let mut zed = sample_project("zed");
+    zed["name"] = json!("Zed");
+    let (status, _, _) = send(&app, admin_json("POST", "/api/admin/projects", zed)).await;
+    assert_eq!(status, StatusCode::OK);
+    let (status, headers, body) = send(&app, get("/projects/zed")).await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(body.contains("<title>Zed: the Rust code editor &amp; its GPUI framework"));
+    assert!(body.contains("id=\"zed-rust\""));
+    assert!(body.contains("Is Zed written in Rust?"));
+    assert!(body.contains("rustup which rust-analyzer"));
+    assert!(body.contains("rustup component add rust-analyzer"));
+    assert!(body.contains("href=\"/?stack=wgpu\""));
+    assert!(body.contains("https://github.com/zed-industries/gpui"));
+    assert!(body.contains("href=\"/guides/zed-vs-lapce\""));
+    assert_eq!(body.matches("<h1").count(), 1);
+    let conditional = Request::get("/projects/zed")
+        .header(header::IF_NONE_MATCH, &headers[header::ETAG])
+        .body(Body::empty())
+        .unwrap();
+    assert_eq!(send(&app, conditional).await.0, StatusCode::NOT_MODIFIED);
+    send(&app, admin_json("POST", "/api/admin/projects", sample_project("unrelated"))).await;
+    let (_, _, body) = send(&app, get("/projects/unrelated")).await;
+    assert!(!body.contains("zed-rust"));
+    let (_, _, sitemap) = send(&app, get("/sitemap.xml")).await;
+    let modified = sitemap.split("/projects/zed</loc><lastmod>").nth(1).unwrap().split('<').next().unwrap();
+    assert!(modified >= "2026-12-10T00:00:00Z");
+}

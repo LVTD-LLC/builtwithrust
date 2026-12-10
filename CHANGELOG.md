@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-10
+
+- Answer whether Zed is written in Rust on its listing: what the repository and collaboration server are built with, what GPUI renders with on each platform, and how to check which rust-analyzer Zed will use for a Rust project. Correct the listing's license summary: Zed is mainly GPL-3.0-or-later with Apache-2.0 components, not AGPL.
+
 ## 2026-12-09
 
 - Answer whether Tauri is written in Rust on its listing: which parts are Rust, which webview each platform uses, what a new Tauri 2 project contains, what to check before choosing it, and apps in the directory built with it.

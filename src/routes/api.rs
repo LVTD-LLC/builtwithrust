@@ -277,6 +277,8 @@ pub async fn sitemap(State(state): State<SharedState>, headers: HeaderMap) -> Re
             updated.max("2026-12-08T00:00:00Z".to_string())
         } else if slug == "tauri" {
             updated.max("2026-12-09T00:00:00Z".to_string())
+        } else if slug == "zed" {
+            updated.max("2026-12-10T00:00:00Z".to_string())
         } else if slug == "rqbit" {
             updated.max("2026-12-04T00:00:00Z".to_string())
         } else if matches!(slug.as_str(), "dufs" | "miniserve") {
