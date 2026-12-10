@@ -331,6 +331,11 @@ pub async fn project(
                 "Tauri: Rust desktop & mobile app framework",
                 "Is Tauri Rust? Its core and app backend are Rust; the UI is a web frontend in the system webview. See a starter project's files and apps built with Tauri.".to_string(),
             )
+        } else if p.slug == "zed" {
+            (
+                "Zed: the Rust code editor & its GPUI framework",
+                "Is Zed written in Rust? Yes: the editor, its GPUI framework and collab server. See what GPUI renders with and how Zed picks rust-analyzer for Rust projects.".to_string(),
+            )
         } else if p.slug == "caligula" {
             (
                 "Caligula: Rust disk imaging for USB & SD",
