@@ -191,6 +191,9 @@ pub struct Job {
     pub tags: String,
     pub source_url: Option<String>,
     pub source_name: Option<String>,
+    pub employment_type: Option<String>,
+    pub eligible_region: Option<String>,
+    pub visa_sponsorship: Option<String>,
     pub contact_name: Option<String>,
     pub contact_email: Option<String>,
     pub logo_url: Option<String>,
@@ -246,6 +249,9 @@ pub struct JobInput {
     pub source_url: Option<String>,
     #[serde(default)]
     pub source_name: Option<String>,
+    pub employment_type: Option<String>,
+    pub eligible_region: Option<String>,
+    pub visa_sponsorship: Option<String>,
     pub contact_name: Option<String>,
     pub contact_email: Option<String>,
     pub logo_url: Option<String>,
@@ -593,7 +599,7 @@ macro_rules! job_select {
     ($tail:literal) => {
         concat!(
             "SELECT id, slug, title, company, description, url, location, workplace, seniority, ",
-            "salary_min, salary_max, salary_currency, salary_period, tags, source_url, source_name, contact_name, contact_email, logo_url, ",
+            "salary_min, salary_max, salary_currency, salary_period, tags, source_url, source_name, employment_type, eligible_region, visa_sponsorship, contact_name, contact_email, logo_url, ",
             "published, featured, posted_at, expires_at, created_at, updated_at FROM jobs ",
             $tail
         )
@@ -637,6 +643,9 @@ fn serialize_tags<S: serde::Serializer>(tags: &str, s: S) -> Result<S::Ok, S::Er
 }
 
 /// Insert or update a job keyed by slug. Returns the stored job.
+pub const EMPLOYMENT_TYPES: &[&str] =
+    &["full-time", "part-time", "contract", "temporary", "internship", "volunteer", "per-diem", "other"];
+
 pub async fn upsert_job(pool: &Pool, input: &JobInput) -> anyhow::Result<Job> {
     let slug = input.slug.as_deref().map(slugify).filter(|s| !s.is_empty()).unwrap_or_else(|| {
         let base = slugify(&format!("{} {}", input.company, input.title));
@@ -677,6 +686,14 @@ pub async fn upsert_job(pool: &Pool, input: &JobInput) -> anyhow::Result<Job> {
             "source and logo must be HTTP(S) URLs"
         );
     }
+    anyhow::ensure!(
+        input.employment_type.as_deref().is_none_or(|v| EMPLOYMENT_TYPES.contains(&v)),
+        "invalid employment_type"
+    );
+    anyhow::ensure!(
+        input.visa_sponsorship.as_deref().is_none_or(|v| matches!(v, "available" | "unavailable")),
+        "invalid visa_sponsorship"
+    );
     let posted_at =
         input.posted_at.as_deref().map(str::trim).filter(|p| !p.is_empty()).map(String::from).unwrap_or_else(now);
     anyhow::ensure!(
@@ -694,15 +711,15 @@ pub async fn upsert_job(pool: &Pool, input: &JobInput) -> anyhow::Result<Job> {
     sqlx::query!(
         r#"INSERT INTO jobs
              (slug, title, company, description, url, location, workplace, seniority, salary_min, salary_max,
-              salary_currency, salary_period, tags, source_url, source_name, contact_name, contact_email, logo_url, published, featured, posted_at,
+              salary_currency, salary_period, tags, source_url, source_name, employment_type, eligible_region, visa_sponsorship, contact_name, contact_email, logo_url, published, featured, posted_at,
               expires_at, created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
            ON CONFLICT(slug) DO UPDATE SET
              title = excluded.title, company = excluded.company, description = excluded.description,
              url = excluded.url, location = excluded.location, workplace = excluded.workplace,
              seniority = excluded.seniority, salary_min = excluded.salary_min, salary_max = excluded.salary_max,
              salary_currency = excluded.salary_currency, salary_period = excluded.salary_period,
-             tags = excluded.tags, source_url = excluded.source_url, source_name = excluded.source_name, contact_name = excluded.contact_name, contact_email = excluded.contact_email, logo_url = excluded.logo_url,
+             tags = excluded.tags, source_url = excluded.source_url, source_name = excluded.source_name, employment_type = excluded.employment_type,eligible_region = excluded.eligible_region,visa_sponsorship = excluded.visa_sponsorship, contact_name = excluded.contact_name, contact_email = excluded.contact_email, logo_url = excluded.logo_url,
              published = excluded.published, featured = excluded.featured, posted_at = excluded.posted_at,
              expires_at = excluded.expires_at, updated_at = excluded.updated_at"#,
         slug,
@@ -720,7 +737,7 @@ pub async fn upsert_job(pool: &Pool, input: &JobInput) -> anyhow::Result<Job> {
         tags,
         input.source_url.as_deref().map(str::trim).filter(|s| !s.is_empty()),
         input.source_name.as_deref().map(str::trim).filter(|s| !s.is_empty()),
-        input.contact_name, input.contact_email, input.logo_url,
+        input.employment_type,input.eligible_region.as_deref().map(str::trim).filter(|s|!s.is_empty()),input.visa_sponsorship, input.contact_name, input.contact_email, input.logo_url,
         input.published as i64,
         input.featured as i64,
         posted_at,
