@@ -380,3 +380,9 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px soli
 .job-facts li {display:grid;grid-template-columns:auto minmax(0,1fr);align-items:baseline;gap:12px;padding:4px 0}
 .job-facts .value {text-align:right;overflow-wrap:anywhere}
 .job-row .pills {margin-top:auto}
+/* Cards are a scan list, not a key/value table. Keep explicit labels on detail pages. */
+.job-row .job-facts {gap:6px;margin-block:4px 8px}
+.job-row .job-facts li {grid-template-columns:16px minmax(0,1fr);align-items:start;gap:9px;padding:0;line-height:1.45}
+.job-row .job-facts li > span:first-child {margin-top:2px}
+.job-row .job-facts .value {text-align:start;font-weight:400}
+.job-row .fact-label {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
