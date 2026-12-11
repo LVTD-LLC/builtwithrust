@@ -157,6 +157,34 @@ pub async fn checkout(
     Ok(Redirect::to(&session.url).into_response())
 }
 
+#[derive(Deserialize)]
+pub struct JobCheckout {
+    pub job_slug: String,
+}
+pub async fn job_checkout(
+    State(state): State<SharedState>,
+    Form(form): Form<JobCheckout>,
+) -> Result<Response, AppError> {
+    let stripe = state
+        .stripe
+        .as_ref()
+        .ok_or_else(|| AppError::Status(StatusCode::SERVICE_UNAVAILABLE, "Payments unavailable.".into()))?;
+    let job = db::job_by_slug(&state.pool, &form.job_slug)
+        .await?
+        .filter(|j| j.is_live())
+        .ok_or_else(|| AppError::Status(StatusCode::NOT_FOUND, "Job not found.".into()))?;
+    if job.expires_at.as_ref().is_some_and(|e| e < &db::now_plus_days(7)) {
+        return Err(bad_request("The employer's closing date is less than seven days away."));
+    }
+    let url = format!("{}/jobs/{}", state.cfg.site_url, job.slug);
+    let session = stripe
+        .create_checkout_session(&job.slug, "metadata[job_slug]", None, &url, &url)
+        .await
+        .map_err(|_| AppError::Status(StatusCode::BAD_GATEWAY, "Could not start checkout.".into()))?;
+    db::register_job_checkout(&state.pool, &session.id, job.id).await?;
+    Ok(Redirect::to(&session.url).into_response())
+}
+
 pub async fn stripe_webhook(
     State(state): State<SharedState>,
     headers: HeaderMap,
@@ -181,6 +209,13 @@ pub async fn stripe_webhook(
             let payment_intent = obj.get("payment_intent").and_then(|v| v.as_str());
             let amount = obj.get("amount_total").and_then(|v| v.as_i64());
             let currency = obj.get("currency").and_then(|v| v.as_str());
+            if amount == Some(59900) && currency == Some("usd") && obj.pointer("/metadata/job_slug").is_some() {
+                if db::fulfill_job_checkout(&state.pool, session_id).await? {
+                    state.cache.purge();
+                }
+                db::record_stripe_event(&state.pool, &event.id, &event.kind).await?;
+                return Ok(StatusCode::OK.into_response());
+            }
             if amount != Some(29900) || currency != Some("usd") {
                 return Ok(StatusCode::OK.into_response());
             }

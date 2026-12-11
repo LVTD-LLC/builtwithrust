@@ -200,6 +200,7 @@ pub struct Job {
 
     pub published: i64,
     pub featured: i64,
+    pub paid_until: Option<String>,
     pub posted_at: String,
     pub expires_at: Option<String>,
     pub created_at: String,
@@ -214,7 +215,7 @@ impl Job {
     /// Visible to visitors: published and not past its expiry.
     pub fn is_live(&self) -> bool {
         self.published != 0
-            && self.created_at > now_plus_days(-30)
+            && (self.created_at > now_plus_days(-30) || self.paid_until.as_deref().is_some_and(|e| e > now().as_str()))
             && self.expires_at.as_deref().is_none_or(|e| e > now().as_str())
     }
 }
@@ -600,7 +601,7 @@ macro_rules! job_select {
         concat!(
             "SELECT id, slug, title, company, description, url, location, workplace, seniority, ",
             "salary_min, salary_max, salary_currency, salary_period, tags, source_url, source_name, employment_type, eligible_region, visa_sponsorship, contact_name, contact_email, logo_url, ",
-            "published, featured, posted_at, expires_at, created_at, updated_at FROM jobs ",
+            "published, (featured OR coalesce(paid_until > strftime('%Y-%m-%dT%H:%M:%SZ','now'),0)) AS featured, paid_until, posted_at, expires_at, created_at, updated_at FROM jobs ",
             $tail
         )
     };
@@ -610,7 +611,7 @@ macro_rules! job_select {
 pub async fn list_jobs(pool: &Pool) -> sqlx::Result<Vec<Job>> {
     let now = now();
     sqlx::query_as::<_, Job>(job_select!(
-        "WHERE published = 1 AND created_at > ?2 AND (expires_at IS NULL OR expires_at > ?1) ORDER BY featured DESC, posted_at DESC, id DESC"
+        "WHERE published = 1 AND (created_at > ?2 OR paid_until > ?1) AND (expires_at IS NULL OR expires_at > ?1) ORDER BY (CASE WHEN paid_until > strftime('%Y-%m-%dT%H:%M:%SZ','now') THEN promoted_at END) DESC, featured DESC, posted_at DESC, id DESC"
     ))
     .bind(now).bind(now_plus_days(-30))
     .fetch_all(pool)
@@ -630,7 +631,7 @@ pub async fn job_by_slug(pool: &Pool, slug: &str) -> sqlx::Result<Option<Job>> {
 pub async fn related_jobs(pool: &Pool, job: &Job) -> sqlx::Result<Vec<Job>> {
     let now = now();
     sqlx::query_as::<_, Job>(job_select!(
-        "WHERE published = 1 AND created_at > ?3 AND id != ?1 AND (expires_at IS NULL OR expires_at > ?2) ORDER BY featured DESC, posted_at DESC, id DESC LIMIT 3"
+        "WHERE published = 1 AND (created_at > ?3 OR paid_until > ?2) AND id != ?1 AND (expires_at IS NULL OR expires_at > ?2) ORDER BY (CASE WHEN paid_until > strftime('%Y-%m-%dT%H:%M:%SZ','now') THEN promoted_at END) DESC, featured DESC, posted_at DESC, id DESC LIMIT 3"
     ))
     .bind(job.id)
     .bind(now).bind(now_plus_days(-30))
@@ -832,5 +833,28 @@ pub async fn record_newsletter_issue(pool: &Pool, payment: i64, issue: &str) -> 
 
 // A cached job surface must not outlive the earliest visible listing.
 pub async fn next_job_deadline(pool: &Pool) -> sqlx::Result<Option<i64>> {
-    sqlx::query_scalar("SELECT min(deadline) FROM (SELECT min(unixepoch(created_at) + 2592000, coalesce(unixepoch(expires_at), 9223372036854775807)) AS deadline FROM jobs WHERE published=1) WHERE deadline > unixepoch()").fetch_one(pool).await
+    sqlx::query_scalar("SELECT min(deadline) FROM (SELECT min(unixepoch(created_at) + 2592000, coalesce(unixepoch(expires_at), 9223372036854775807)) AS deadline FROM jobs WHERE published=1 UNION ALL SELECT unixepoch(paid_until) FROM jobs WHERE published=1 UNION ALL SELECT unixepoch(expires_at) FROM jobs WHERE published=1) WHERE deadline > unixepoch()").fetch_one(pool).await
+}
+
+pub async fn register_job_checkout(pool: &Pool, session: &str, job: i64) -> sqlx::Result<()> {
+    sqlx::query("INSERT INTO job_checkouts(session_id,job_id) VALUES(?,?)")
+        .bind(session)
+        .bind(job)
+        .execute(pool)
+        .await?;
+    Ok(())
+}
+
+pub async fn fulfill_job_checkout(pool: &Pool, session: &str) -> sqlx::Result<bool> {
+    let mut tx = pool.begin().await?;
+    let job: Option<i64> =
+        sqlx::query_scalar("UPDATE job_checkouts SET fulfilled=1 WHERE session_id=? AND fulfilled=0 RETURNING job_id")
+            .bind(session)
+            .fetch_optional(&mut *tx)
+            .await?;
+    if let Some(id) = job {
+        sqlx::query("UPDATE jobs SET promoted_at=strftime('%Y-%m-%dT%H:%M:%fZ','now'), paid_until=strftime('%Y-%m-%dT%H:%M:%SZ',max(coalesce(paid_until,''),?),'+7 days') WHERE id=?").bind(now()).bind(id).execute(&mut *tx).await?;
+    }
+    tx.commit().await?;
+    Ok(job.is_some())
 }

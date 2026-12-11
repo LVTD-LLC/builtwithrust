@@ -1573,3 +1573,29 @@ async fn jobs_sort_is_independent_of_featured_status() {
         assert!(offsets[0] < offsets[1] && offsets[1] < offsets[2], "{path}");
     }
 }
+
+#[tokio::test]
+async fn paid_job_gets_one_week_even_across_the_age_cutoff() {
+    let (state, router, _dir) = app().await;
+    for slug in ["paid", "ordinary"] {
+        let payload = json!({"title":"Engineer","slug":slug,"company":"Acme","url":"https://example.org/job"});
+        let (status, _, _) = send(&router, admin_json("POST", "/api/admin/jobs", payload)).await;
+        assert!(status.is_success());
+    }
+    let job = db::job_by_slug(&state.pool, "paid").await.unwrap().unwrap();
+    db::register_job_checkout(&state.pool, "cs_job", job.id).await.unwrap();
+    assert!(db::fulfill_job_checkout(&state.pool, "cs_job").await.unwrap());
+    assert!(!db::fulfill_job_checkout(&state.pool, "cs_job").await.unwrap());
+    sqlx::query("UPDATE jobs SET created_at='2000-01-01T00:00:00Z' WHERE slug='paid'")
+        .execute(&state.pool)
+        .await
+        .unwrap();
+    let rows = db::list_jobs(&state.pool).await.unwrap();
+    assert_eq!(rows[0].slug, "paid");
+    assert!(rows[0].is_live());
+    assert_eq!(rows[0].featured, 1);
+    assert_eq!(rows[0].paid_until.as_deref().unwrap()[..10], db::now_plus_days(7)[..10]);
+    sqlx::query("UPDATE jobs SET paid_until='2001-01-01T00:00:00Z'").execute(&state.pool).await.unwrap();
+    assert_eq!(db::list_jobs(&state.pool).await.unwrap().len(), 1);
+    assert!(!db::job_by_slug(&state.pool, "paid").await.unwrap().unwrap().is_live());
+}

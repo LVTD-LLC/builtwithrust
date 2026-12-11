@@ -421,7 +421,12 @@ pub async fn job(
             j.location.as_deref().map(|l| format!(" in {l}")).unwrap_or_default(),
             j.description.split("\n\n").next().unwrap_or("").chars().take(220).collect::<String>()
         );
-        let body = crate::views::jobs::show(&j, &related, &state.cfg.site_url);
+        let body = crate::views::jobs::show(
+            &j,
+            &related,
+            &state.cfg.site_url,
+            state.stripe.is_some() && std::env::var("STRIPE_JOB_PRICE_ID").is_ok(),
+        );
         Ok(page(&state, &title, &desc, &path, body))
     })
     .await
