@@ -139,6 +139,13 @@ p { margin: 0; }
 .related { margin-top: 48px; }
 .related h2 { font-size: 20px; font-weight: 600; margin-bottom: 14px; }
 
+/* Job board */
+.jobs-list { display: flex; flex-direction: column; gap: 12px; margin-top: 28px; }
+.job-row { gap: 8px; }
+.job-row .card-head h3 { font-size: 18px; }
+.job-row .job-company { margin: 0; font-size: 14px; }
+.job-row .pill-featured { align-self: center; }
+
 /* Generic pages & forms */
 .page { padding: 56px 0 64px; }
 .page h1 { font-size: 32px; font-weight: 600; }

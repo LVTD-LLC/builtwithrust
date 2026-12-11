@@ -226,7 +226,7 @@ pub async fn sitemap(State(state): State<SharedState>, headers: HeaderMap) -> Re
     );
     xml.push_str(&format!("<url><loc>{base}/guides/dufs-vs-miniserve</loc><lastmod>2026-11-03</lastmod></url>"));
     // Catalog-driven hubs change independently of editorial releases; omit an untracked lastmod.
-    for p in ["/", "/categories", "/submit"] {
+    for p in ["/", "/categories", "/jobs", "/submit"] {
         xml.push_str(&format!("<url><loc>{base}{p}</loc></url>"));
     }
     xml.push_str(&format!("<url><loc>{base}/guides</loc><lastmod>2026-12-08</lastmod></url>"));

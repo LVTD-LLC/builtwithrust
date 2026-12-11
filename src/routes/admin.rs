@@ -3,7 +3,7 @@
 
 use super::{AppError, bad_request};
 use crate::SharedState;
-use crate::db::{self, ProjectInput};
+use crate::db::{self, JobInput, ProjectInput};
 use axum::extract::{Path, Query, Request, State};
 use axum::http::{StatusCode, header};
 use axum::middleware::{self, Next};
@@ -25,6 +25,8 @@ pub fn router(state: SharedState) -> Router<SharedState> {
         .route("/cache/purge", post(purge_cache))
         .route("/newsletter/features", get(newsletter_features))
         .route("/newsletter/features/{payment}/delivered/{issue}", post(newsletter_delivered))
+        .route("/jobs", get(list_jobs).post(upsert_job))
+        .route("/jobs/{slug}", delete(delete_job))
         .route("/stats", get(stats))
         .route_layer(middleware::from_fn_with_state(state, require_admin))
 }
@@ -193,6 +195,24 @@ async fn purge_cache(State(state): State<SharedState>) -> Response {
     let before = state.cache.len();
     state.cache.purge();
     Json(json!({ "purged": before })).into_response()
+}
+
+async fn list_jobs(State(state): State<SharedState>) -> Result<Response, AppError> {
+    let jobs = db::all_jobs(&state.pool).await?;
+    Ok(Json(jobs).into_response())
+}
+
+async fn upsert_job(State(state): State<SharedState>, Json(input): Json<JobInput>) -> Result<Response, AppError> {
+    let job = db::upsert_job(&state.pool, &input).await.map_err(|e| bad_request(e.to_string()))?;
+    state.cache.purge();
+    state.posthog.capture("job_upserted", "admin", json!({ "slug": job.slug }));
+    Ok((StatusCode::OK, Json(job)).into_response())
+}
+
+async fn delete_job(State(state): State<SharedState>, Path(slug): Path<String>) -> Result<Response, AppError> {
+    let removed = db::delete_job(&state.pool, &slug).await?;
+    state.cache.purge();
+    Ok(if removed { StatusCode::NO_CONTENT } else { StatusCode::NOT_FOUND }.into_response())
 }
 
 async fn stats(State(state): State<SharedState>) -> Result<Response, AppError> {

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-11
+
+- Add a Jobs page, linked from the navigation and footer, with one page per opening. Jobs are added by editors through the admin API (`/api/admin/jobs`); there is no public intake. Expired or unpublished postings are hidden automatically.
+
 ## 2026-12-10
 
 - Answer whether Zed is written in Rust on its listing: what the repository and collaboration server are built with, what GPUI renders with on each platform, and how to check which rust-analyzer Zed will use for a Rust project. Correct the listing's license summary: Zed is mainly GPL-3.0-or-later with Apache-2.0 components, not AGPL.

@@ -372,6 +372,49 @@ pub async fn project(
     .await
 }
 
+pub async fn jobs(State(state): State<SharedState>, headers: HeaderMap) -> Result<Response, AppError> {
+    cached_html(&state, &headers, "/jobs".into(), || async {
+        let jobs = db::list_jobs(&state.pool).await?;
+        let count = jobs.len();
+        let body = crate::views::jobs::index(&jobs);
+        let description = if count == 0 {
+            "Rust jobs at companies hiring Rust engineers. Each opening links to the employer's own posting.".to_string()
+        } else {
+            format!("{count} Rust job{} at companies hiring Rust engineers. Each opening links to the employer's own posting.", if count == 1 { "" } else { "s" })
+        };
+        Ok(page(&state, "Rust jobs", &description, "/jobs", body))
+    })
+    .await
+}
+
+pub async fn job(
+    State(state): State<SharedState>,
+    headers: HeaderMap,
+    Path(slug): Path<String>,
+) -> Result<Response, AppError> {
+    let path = format!("/jobs/{slug}");
+    if let Some(hit) = state.cache.get(&path) {
+        return Ok(hit.respond(&headers));
+    }
+    let Some(j) = db::job_by_slug(&state.pool, &slug).await?.filter(|j| j.is_live()) else {
+        return Ok(not_found(State(state)).await);
+    };
+    cached_html(&state, &headers, path.clone(), || async {
+        let related = db::related_jobs(&state.pool, &j).await?;
+        let title = format!("{} at {}", j.title, j.company);
+        let desc = format!(
+            "{} at {}{}. {} Apply on the employer's site.",
+            j.title,
+            j.company,
+            j.location.as_deref().map(|l| format!(" in {l}")).unwrap_or_default(),
+            j.description.split("\n\n").next().unwrap_or("").chars().take(220).collect::<String>()
+        );
+        let body = crate::views::jobs::show(&j, &related);
+        Ok(page(&state, &title, &desc, &path, body))
+    })
+    .await
+}
+
 pub async fn submit(State(state): State<SharedState>, headers: HeaderMap) -> Result<Response, AppError> {
     cached_html(&state, &headers, "/submit".into(), || async {
         Ok(page(

@@ -11,6 +11,7 @@ pub mod file_server_guide;
 pub mod git_guide;
 pub mod guides;
 pub mod hurl_guide;
+pub mod jobs;
 pub mod niri_context;
 pub mod pages;
 pub mod polars_csv_guide;
@@ -116,6 +117,7 @@ pub fn layout(state: &AppState, page: Page<'_>) -> Markup {
                         nav class="nav" aria-label="Main navigation" {
                             a href="/" { "Projects" }
                             a href="/guides" { "Guides" }
+                            a href="/jobs" { "Jobs" }
                         }
                         div class="header-actions" {
                             form class="search-mini" action="/" method="get" role="search" {
@@ -140,6 +142,7 @@ pub fn layout(state: &AppState, page: Page<'_>) -> Markup {
                             a href="/" { "Projects" }
                             a href="/guides" { "Guides" }
                             a href="/categories" { "Categories" }
+                            a href="/jobs" { "Jobs" }
                         }
                         nav class="footer-links" aria-label="Contribute" {
                             h2 { "Contribute" }
