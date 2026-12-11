@@ -2,6 +2,7 @@
 
 ## 2026-12-11
 
+- Add a compiled Winit 0.30 example to the Winit listing: the `ApplicationHandler` pattern, the deprecation warning older closure-based tutorials trigger, the no-display error, what the 0.31 beta changes (with the ported example), and which apps in the directory use Winit.
 - Add a Jobs page, linked from the navigation and footer, with one page per opening. Jobs are added by editors through the admin API (`/api/admin/jobs`); there is no public intake. Expired or unpublished postings are hidden automatically.
 
 ## 2026-12-10
