@@ -18,6 +18,7 @@ use std::sync::Arc;
 const MAX_ENTRIES: usize = 10_000;
 
 pub struct Cached {
+    deadline: Option<i64>,
     rendered_at: std::time::Instant,
     pub identity: Bytes,
     pub gzip: Bytes,
@@ -34,11 +35,29 @@ pub struct PageCache {
 
 impl PageCache {
     pub fn get(&self, key: &str) -> Option<Arc<Cached>> {
-        self.map.get(key).filter(|e| e.rendered_at.elapsed().as_secs() < 60).map(|e| e.value().clone())
+        self.map
+            .get(key)
+            .filter(|e| {
+                e.rendered_at.elapsed().as_secs() < 60
+                    && e.deadline.is_none_or(|d| time::OffsetDateTime::now_utc().unix_timestamp() < d)
+            })
+            .map(|e| e.value().clone())
     }
 
     pub fn insert(&self, key: String, body: Bytes, content_type: &str, cache_control: &str) -> Arc<Cached> {
-        let entry = Arc::new(Cached::build(body, content_type, cache_control));
+        self.insert_until(key, body, content_type, cache_control, None)
+    }
+    pub fn insert_until(
+        &self,
+        key: String,
+        body: Bytes,
+        content_type: &str,
+        cache_control: &str,
+        deadline: Option<i64>,
+    ) -> Arc<Cached> {
+        let mut entry = Cached::build(body, content_type, cache_control);
+        entry.deadline = deadline;
+        let entry = Arc::new(entry);
         if self.map.len() < MAX_ENTRIES {
             self.map.insert(key, entry.clone());
         }
@@ -79,6 +98,7 @@ impl Cached {
             Bytes::from(out)
         };
         Self {
+            deadline: None,
             rendered_at: std::time::Instant::now(),
             identity: body,
             gzip,

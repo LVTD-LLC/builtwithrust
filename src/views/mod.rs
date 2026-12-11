@@ -76,7 +76,7 @@ pub fn layout(state: &AppState, page: Page<'_>) -> Markup {
         (DOCTYPE)
         html lang="en" {
             head {
-                meta charset="utf-8";
+                meta charset="utf-8"; @for name in ["projects","guides","jobs"] { link rel="alternate" type="application/rss+xml" title=(format!("Built with Rust: {name}")) href=(format!("/feeds/{name}.xml")); }
                 meta name="viewport" content="width=device-width, initial-scale=1";
                 title { (full_title) }
                 meta name="description" content=(page.description);
@@ -146,6 +146,7 @@ pub fn layout(state: &AppState, page: Page<'_>) -> Markup {
                         }
                         nav class="footer-links" aria-label="Contribute" {
                             h2 { "Contribute" }
+                            @for name in ["Projects","Guides","Jobs"] { a href=(format!("/feeds/{}.xml",name.to_lowercase())) { (name) " RSS" } }
                             a href="/submit" { "Submit a project" }
                             a href="https://github.com/LVTD-LLC/builtwithrust" rel="noopener" { "View source ↗" }
                         }

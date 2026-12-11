@@ -1502,3 +1502,31 @@ async fn zed_listing_explains_rust_scope_and_is_scoped_cached_and_dated() {
     let modified = sitemap.split("/projects/zed</loc><lastmod>").nth(1).unwrap().split('<').next().unwrap();
     assert!(modified >= "2026-12-10T00:00:00Z");
 }
+
+#[tokio::test]
+async fn feeds_and_job_visibility_window() {
+    let (state, app, _dir) = app().await;
+    let mut job = sample_job("acme-window");
+    job["contact_email"] = json!("hiring@example.org");
+    job["logo_url"] = json!("https://example.org/logo.png");
+    let (status, _, body) = send(&app, admin_json("POST", "/api/admin/jobs", job)).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert!(body.contains("hiring@example.org"));
+    for path in ["/jobs", "/jobs/acme-window", "/feeds/jobs.xml", "/sitemap.xml"] {
+        let (_, _, body) = send(&app, get(path)).await;
+        assert!(body.contains("/jobs/acme-window"), "{path}");
+        assert!(!body.contains("hiring@example.org"));
+    }
+    for path in ["/feeds/projects.xml", "/feeds/guides.xml", "/feeds/jobs.xml"] {
+        let (status, headers, body) = send(&app, get(path)).await;
+        assert_eq!(status, StatusCode::OK);
+        assert!(headers[header::CONTENT_TYPE].to_str().unwrap().starts_with("application/rss+xml"));
+        assert!(body.contains("<channel>"));
+    }
+    sqlx::query("UPDATE jobs SET created_at='2000-01-01T00:00:00Z'").execute(&state.pool).await.unwrap();
+    state.cache.purge();
+    for path in ["/jobs", "/feeds/jobs.xml", "/sitemap.xml"] {
+        assert!(!send(&app, get(path)).await.2.contains("/jobs/acme-window"));
+    }
+    assert_eq!(send(&app, get("/jobs/acme-window")).await.0, StatusCode::NOT_FOUND);
+}

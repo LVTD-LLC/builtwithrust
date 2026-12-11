@@ -220,6 +220,7 @@ pub async fn sitemap(State(state): State<SharedState>, headers: HeaderMap) -> Re
         return Ok(hit.respond(&headers));
     }
     let base = &state.cfg.site_url;
+    let deadline = db::next_job_deadline(&state.pool).await?;
     let mut xml = String::with_capacity(8192);
     xml.push_str(
         r#"<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">"#,
@@ -306,8 +307,17 @@ pub async fn sitemap(State(state): State<SharedState>, headers: HeaderMap) -> Re
         };
         xml.push_str(&format!("<url><loc>{base}/projects/{slug}</loc><lastmod>{}</lastmod></url>", updated));
     }
+    for j in db::list_jobs(&state.pool).await? {
+        xml.push_str(&format!("<url><loc>{base}/jobs/{}</loc><lastmod>{}</lastmod></url>", j.slug, j.updated_at));
+    }
     xml.push_str("</urlset>");
-    let entry = state.cache.insert("/sitemap.xml".into(), Bytes::from(xml), "application/xml", "public, max-age=3600");
+    let entry = state.cache.insert_until(
+        "/sitemap.xml".into(),
+        Bytes::from(xml),
+        "application/xml",
+        "public, no-cache",
+        deadline,
+    );
     Ok(entry.respond(&headers))
 }
 
@@ -316,4 +326,65 @@ pub async fn robots(State(state): State<SharedState>) -> Response {
     let mut resp = body.into_response();
     resp.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static("text/plain; charset=utf-8"));
     resp
+}
+
+pub async fn feed(
+    State(state): State<SharedState>,
+    axum::extract::Path(feed): axum::extract::Path<String>,
+    headers: HeaderMap,
+) -> Result<Response, AppError> {
+    let key = format!("/feeds/{feed}");
+    if let Some(hit) = state.cache.get(&key) {
+        return Ok(hit.respond(&headers));
+    }
+    let base = &state.cfg.site_url;
+    let deadline = if feed == "jobs.xml" { db::next_job_deadline(&state.pool).await? } else { None };
+    let mut rows = Vec::new();
+    let hub = match feed.as_str() {
+        "projects.xml" => {
+            let mut all = db::list_projects(&state.pool, None, None).await?;
+            all.sort_by_key(|p| std::cmp::Reverse((p.created_at.clone(), p.id)));
+            for p in all.into_iter().take(50) {
+                rows.push((p.name, format!("{base}/projects/{}", p.slug), p.tagline, p.created_at));
+            }
+            "/"
+        }
+        "guides.xml" => {
+            for &(slug, title, date, desc) in crate::views::guides::GUIDES {
+                rows.push((title.into(), format!("{base}/guides/{slug}"), desc.into(), format!("{date}T00:00:00Z")));
+            }
+            "/guides"
+        }
+        "jobs.xml" => {
+            let mut jobs = db::list_jobs(&state.pool).await?;
+            jobs.sort_by_key(|j| std::cmp::Reverse((j.created_at.clone(), j.id)));
+            for j in jobs.into_iter().take(50) {
+                rows.push((
+                    format!("{} at {}", j.title, j.company),
+                    format!("{base}/jobs/{}", j.slug),
+                    j.description,
+                    j.created_at,
+                ));
+            }
+            "/jobs"
+        }
+        _ => return Ok(StatusCode::NOT_FOUND.into_response()),
+    };
+    let title = format!("Built with Rust: {}", feed.trim_end_matches(".xml"));
+    use time::format_description::well_known::{Rfc2822, Rfc3339};
+    let xml = maud::html! {
+        rss version="2.0" { channel {
+            title { (title) } link { (base)(hub) } description { (title) }
+            @for (name,url,desc,date) in rows { item {
+                title { (name) } link { (url) } guid { (url) } description { (desc) }
+                @if let Some(date)=time::OffsetDateTime::parse(&date,&Rfc3339).ok().and_then(|d|d.format(&Rfc2822).ok()) {
+                    pubDate { (date) }
+                }
+            }}
+        }}
+    }.into_string();
+    Ok(state
+        .cache
+        .insert_until(key, Bytes::from(xml), "application/rss+xml; charset=utf-8", "public, no-cache", deadline)
+        .respond(&headers))
 }
