@@ -191,6 +191,10 @@ pub struct Job {
     pub tags: String,
     pub source_url: Option<String>,
     pub source_name: Option<String>,
+    pub contact_name: Option<String>,
+    pub contact_email: Option<String>,
+    pub logo_url: Option<String>,
+
     pub published: i64,
     pub featured: i64,
     pub posted_at: String,
@@ -206,7 +210,9 @@ impl Job {
 
     /// Visible to visitors: published and not past its expiry.
     pub fn is_live(&self) -> bool {
-        self.published != 0 && self.expires_at.as_deref().is_none_or(|e| e > now().as_str())
+        self.published != 0
+            && self.created_at > now_plus_days(-30)
+            && self.expires_at.as_deref().is_none_or(|e| e > now().as_str())
     }
 }
 
@@ -240,6 +246,10 @@ pub struct JobInput {
     pub source_url: Option<String>,
     #[serde(default)]
     pub source_name: Option<String>,
+    pub contact_name: Option<String>,
+    pub contact_email: Option<String>,
+    pub logo_url: Option<String>,
+
     #[serde(default = "default_true")]
     pub published: bool,
     #[serde(default)]
@@ -583,7 +593,7 @@ macro_rules! job_select {
     ($tail:literal) => {
         concat!(
             "SELECT id, slug, title, company, description, url, location, workplace, seniority, ",
-            "salary_min, salary_max, salary_currency, salary_period, tags, source_url, source_name, ",
+            "salary_min, salary_max, salary_currency, salary_period, tags, source_url, source_name, contact_name, contact_email, logo_url, ",
             "published, featured, posted_at, expires_at, created_at, updated_at FROM jobs ",
             $tail
         )
@@ -594,9 +604,9 @@ macro_rules! job_select {
 pub async fn list_jobs(pool: &Pool) -> sqlx::Result<Vec<Job>> {
     let now = now();
     sqlx::query_as::<_, Job>(job_select!(
-        "WHERE published = 1 AND (expires_at IS NULL OR expires_at > ?1) ORDER BY featured DESC, posted_at DESC, id DESC"
+        "WHERE published = 1 AND created_at > ?2 AND (expires_at IS NULL OR expires_at > ?1) ORDER BY featured DESC, posted_at DESC, id DESC"
     ))
-    .bind(now)
+    .bind(now).bind(now_plus_days(-30))
     .fetch_all(pool)
     .await
 }
@@ -614,10 +624,10 @@ pub async fn job_by_slug(pool: &Pool, slug: &str) -> sqlx::Result<Option<Job>> {
 pub async fn related_jobs(pool: &Pool, job: &Job) -> sqlx::Result<Vec<Job>> {
     let now = now();
     sqlx::query_as::<_, Job>(job_select!(
-        "WHERE published = 1 AND id != ?1 AND (expires_at IS NULL OR expires_at > ?2) ORDER BY featured DESC, posted_at DESC, id DESC LIMIT 3"
+        "WHERE published = 1 AND created_at > ?3 AND id != ?1 AND (expires_at IS NULL OR expires_at > ?2) ORDER BY featured DESC, posted_at DESC, id DESC LIMIT 3"
     ))
     .bind(job.id)
-    .bind(now)
+    .bind(now).bind(now_plus_days(-30))
     .fetch_all(pool)
     .await
 }
@@ -661,6 +671,12 @@ pub async fn upsert_job(pool: &Pool, input: &JobInput) -> anyhow::Result<Job> {
         !matches!((input.salary_min, input.salary_max), (Some(min), Some(max)) if min > max),
         "salary_min must not exceed salary_max"
     );
+    for url in [&input.source_url, &input.logo_url].into_iter().flatten() {
+        anyhow::ensure!(
+            url.starts_with("https://") || url.starts_with("http://"),
+            "source and logo must be HTTP(S) URLs"
+        );
+    }
     let posted_at =
         input.posted_at.as_deref().map(str::trim).filter(|p| !p.is_empty()).map(String::from).unwrap_or_else(now);
     anyhow::ensure!(
@@ -678,15 +694,15 @@ pub async fn upsert_job(pool: &Pool, input: &JobInput) -> anyhow::Result<Job> {
     sqlx::query!(
         r#"INSERT INTO jobs
              (slug, title, company, description, url, location, workplace, seniority, salary_min, salary_max,
-              salary_currency, salary_period, tags, source_url, source_name, published, featured, posted_at,
+              salary_currency, salary_period, tags, source_url, source_name, contact_name, contact_email, logo_url, published, featured, posted_at,
               expires_at, created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
            ON CONFLICT(slug) DO UPDATE SET
              title = excluded.title, company = excluded.company, description = excluded.description,
              url = excluded.url, location = excluded.location, workplace = excluded.workplace,
              seniority = excluded.seniority, salary_min = excluded.salary_min, salary_max = excluded.salary_max,
              salary_currency = excluded.salary_currency, salary_period = excluded.salary_period,
-             tags = excluded.tags, source_url = excluded.source_url, source_name = excluded.source_name,
+             tags = excluded.tags, source_url = excluded.source_url, source_name = excluded.source_name, contact_name = excluded.contact_name, contact_email = excluded.contact_email, logo_url = excluded.logo_url,
              published = excluded.published, featured = excluded.featured, posted_at = excluded.posted_at,
              expires_at = excluded.expires_at, updated_at = excluded.updated_at"#,
         slug,
@@ -704,6 +720,7 @@ pub async fn upsert_job(pool: &Pool, input: &JobInput) -> anyhow::Result<Job> {
         tags,
         input.source_url.as_deref().map(str::trim).filter(|s| !s.is_empty()),
         input.source_name.as_deref().map(str::trim).filter(|s| !s.is_empty()),
+        input.contact_name, input.contact_email, input.logo_url,
         input.published as i64,
         input.featured as i64,
         posted_at,
@@ -794,4 +811,9 @@ pub async fn record_newsletter_issue(pool: &Pool, payment: i64, issue: &str) -> 
     let res = sqlx::query("UPDATE newsletter_features SET fulfilled_issue = ? WHERE payment_id = ? AND (fulfilled_issue IS NULL OR fulfilled_issue = ?)")
         .bind(issue).bind(payment).bind(issue).execute(pool).await?;
     Ok(res.rows_affected() == 1)
+}
+
+// A cached job surface must not outlive the earliest visible listing.
+pub async fn next_job_deadline(pool: &Pool) -> sqlx::Result<Option<i64>> {
+    sqlx::query_scalar("SELECT min(deadline) FROM (SELECT min(unixepoch(created_at) + 2592000, coalesce(unixepoch(expires_at), 9223372036854775807)) AS deadline FROM jobs WHERE published=1) WHERE deadline > unixepoch()").fetch_one(pool).await
 }

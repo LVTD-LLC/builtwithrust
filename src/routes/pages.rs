@@ -376,7 +376,7 @@ pub async fn jobs(State(state): State<SharedState>, headers: HeaderMap) -> Resul
     cached_html(&state, &headers, "/jobs".into(), || async {
         let jobs = db::list_jobs(&state.pool).await?;
         let count = jobs.len();
-        let body = crate::views::jobs::index(&jobs);
+        let body = crate::views::jobs::index(&jobs,&state.cfg.site_url);
         let description = if count == 0 {
             "Rust jobs at companies hiring Rust engineers. Each opening links to the employer's own posting.".to_string()
         } else {
@@ -409,7 +409,7 @@ pub async fn job(
             j.location.as_deref().map(|l| format!(" in {l}")).unwrap_or_default(),
             j.description.split("\n\n").next().unwrap_or("").chars().take(220).collect::<String>()
         );
-        let body = crate::views::jobs::show(&j, &related);
+        let body = crate::views::jobs::show(&j, &related, &state.cfg.site_url);
         Ok(page(&state, &title, &desc, &path, body))
     })
     .await

@@ -367,3 +367,5 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px soli
 }
 
 .traffic-count { color: var(--fg-muted); font-size: 12px; white-space: nowrap; }
+.job-logo { object-fit: contain; flex: none; }
+.job-summary { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }

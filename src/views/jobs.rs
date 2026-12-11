@@ -51,26 +51,30 @@ fn meta(j: &Job) -> Markup {
     }
 }
 
-pub fn index(jobs: &[Job]) -> Markup {
+fn logo(j: &Job) -> Markup {
+    html! { @if let Some(url)=&j.logo_url { img src=(url) alt="" width="44" height="44" loading="lazy" class="job-logo"; } }
+}
+
+pub fn index(jobs: &[Job], base: &str) -> Markup {
     let mut rows: Vec<&Job> = jobs.iter().filter(|j| j.published != 0).collect();
     rows.sort_by_key(|j| (std::cmp::Reverse(j.featured), std::cmp::Reverse(j.posted_at.clone())));
     html! {
         section class="page" {
+            (schema(serde_json::json!({"@context":"https://schema.org","@type":"CollectionPage","name":"Rust jobs","url":format!("{base}/jobs"),"mainEntity":{"@type":"ItemList","itemListElement":rows.iter().enumerate().map(|(i,j)|serde_json::json!({"@type":"ListItem","position":i+1,"url":format!("{base}/jobs/{}",j.slug)})).collect::<Vec<_>>()}})))
             h1 { "Rust jobs" }
             p class="lede" { "Companies hiring Rust engineers. Each opening links to the employer's own posting." }
             @if rows.is_empty() {
                 p class="empty" { "No open roles right now. Check back soon." }
             } @else {
-                div class="jobs-list" {
+                div class="grid" {
                     @for j in rows {
                         a class={ "card job-row" @if j.featured != 0 { " card-featured" } } href={ "/jobs/" (j.slug) } {
                             div class="card-head" {
-                                h3 { (j.title) }
+                                (logo(j)) h3 { (j.title) }
                                 @if j.featured != 0 { span class="pill pill-featured" { "Featured" } }
                             }
-                            p class="muted job-company" { (j.company) " · " (workplace_label(&j.workplace))
-                                @if let Some(l) = j.location.as_deref().filter(|l| !l.is_empty()) { " · " (l) }
-                            }
+                            p class="job-summary" { (j.description.split("\n\n").next().unwrap_or_default()) }
+                            (meta(j))
                             @let tags = j.tags_list();
                             @if !tags.is_empty() {
                                 div class="pills" { @for t in tags.iter().take(6) { span class="pill" { (t) } } }
@@ -84,17 +88,39 @@ pub fn index(jobs: &[Job]) -> Markup {
     }
 }
 
-pub fn show(j: &Job, related: &[Job]) -> Markup {
+fn schema(value: serde_json::Value) -> Markup {
+    html! {script type="application/ld+json" { (maud::PreEscaped(value.to_string().replace('<',"\\u003c"))) } }
+}
+pub fn show(j: &Job, related: &[Job], base: &str) -> Markup {
+    use serde_json::json;
+    let mut posting = json!({"@context":"https://schema.org","@type":"JobPosting","title":j.title,"description":j.description,"datePosted":j.posted_at,"url":format!("{base}/jobs/{}",j.slug),"hiringOrganization":{"@type":"Organization","name":j.company}});
+    if let Some(logo) = &j.logo_url {
+        posting["hiringOrganization"]["logo"] = json!(logo);
+    }
+    if let Some(end) = &j.expires_at {
+        posting["validThrough"] = json!(end);
+    }
+    if let Some(loc) = &j.location {
+        if j.workplace == "remote" {
+            posting["applicantLocationRequirements"] = json!({"@type":"Place","name":loc});
+        } else {
+            posting["jobLocation"] = json!({"@type":"Place","address":loc});
+        }
+    }
+    if j.workplace == "remote" {
+        posting["jobLocationType"] = json!("TELECOMMUTE");
+    }
+
     html! {
         section class="page" {
-            nav class="small muted" aria-label="Breadcrumb" { a href="/jobs" { "Jobs" } " / " (j.company) }
-            header class="project-head" {
+            (schema(posting)) nav class="small muted" aria-label="Breadcrumb" { a href="/jobs" { "Jobs" } " / " (j.company) }
+            header class="project-head" { (logo(j))
                 div {
                     h1 { (j.title) }
                     p class="tagline-lg" { (j.company) }
                 }
                 div class="project-actions" {
-                    a class="btn btn-primary" href=(j.url) rel="noopener nofollow" target="_blank" { "Apply on " (j.source_name.as_deref().unwrap_or("company site")) " ↗" }
+                    a class="btn btn-primary" href=(j.url) rel="noopener nofollow" target="_blank" { "Apply on employer site ↗" }
                 }
             }
             div class="project-body" {

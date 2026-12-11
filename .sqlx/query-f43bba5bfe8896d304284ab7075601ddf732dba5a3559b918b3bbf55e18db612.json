@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO jobs\n             (slug, title, company, description, url, location, workplace, seniority, salary_min, salary_max,\n              salary_currency, salary_period, tags, source_url, source_name, contact_name, contact_email, logo_url, published, featured, posted_at,\n              expires_at, created_at, updated_at)\n           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)\n           ON CONFLICT(slug) DO UPDATE SET\n             title = excluded.title, company = excluded.company, description = excluded.description,\n             url = excluded.url, location = excluded.location, workplace = excluded.workplace,\n             seniority = excluded.seniority, salary_min = excluded.salary_min, salary_max = excluded.salary_max,\n             salary_currency = excluded.salary_currency, salary_period = excluded.salary_period,\n             tags = excluded.tags, source_url = excluded.source_url, source_name = excluded.source_name, contact_name = excluded.contact_name, contact_email = excluded.contact_email, logo_url = excluded.logo_url,\n             published = excluded.published, featured = excluded.featured, posted_at = excluded.posted_at,\n             expires_at = excluded.expires_at, updated_at = excluded.updated_at",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 24
+    },
+    "nullable": []
+  },
+  "hash": "f43bba5bfe8896d304284ab7075601ddf732dba5a3559b918b3bbf55e18db612"
+}

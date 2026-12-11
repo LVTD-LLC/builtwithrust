@@ -235,3 +235,10 @@ autocapture). Server-side events (`posthog.rs`, `/i/v0/e/`):
 - Comments explain *why*. The code already says *what*.
 - Dependencies: add one only if it removes more code than it adds. Check
   `cargo tree` for duplicates afterwards.
+
+Jobs metadata: use `source_name` and `source_url` for the discovery source
+(which can differ from the application URL). Optional `contact_name` and
+`contact_email` are admin-only; record only contacts supplied in the posting.
+Optional `logo_url` is the company's public HTTP(S) image. Jobs disappear
+30 days after first insertion or at an earlier explicit expiry; editing a
+slug does not renew it. Footer feeds: /feeds/{projects,guides,jobs}.xml.

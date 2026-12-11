@@ -60,6 +60,7 @@ pub fn router(state: SharedState) -> Router {
         .route("/api/checkout", post(api::checkout))
         .route("/api/stripe/webhook", post(api::stripe_webhook))
         .route("/healthz", get(api::healthz))
+        .route("/feeds/{feed}", get(api::feed))
         .route("/sitemap.xml", get(api::sitemap))
         .route("/robots.txt", get(api::robots))
         .route(
@@ -147,8 +148,16 @@ where
     if let Some(hit) = state.cache.get(&key) {
         return Ok(hit.respond(headers));
     }
+    let jobs = key == "/jobs" || key.starts_with("/jobs/");
+    let deadline = if jobs { crate::db::next_job_deadline(&state.pool).await? } else { None };
     let markup = render().await?;
-    let entry = state.cache.insert(key, bytes::Bytes::from(markup.into_string()), HTML, HTML_CACHE_CONTROL);
+    let entry = state.cache.insert_until(
+        key,
+        bytes::Bytes::from(markup.into_string()),
+        HTML,
+        if jobs { "public, no-cache" } else { HTML_CACHE_CONTROL },
+        deadline,
+    );
     Ok(entry.respond(headers))
 }
 
