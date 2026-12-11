@@ -345,13 +345,13 @@ pub async fn feed(
             let mut all = db::list_projects(&state.pool, None, None).await?;
             all.sort_by_key(|p| std::cmp::Reverse((p.created_at.clone(), p.id)));
             for p in all.into_iter().take(50) {
-                rows.push((p.name, format!("{base}/projects/{}", p.slug), p.tagline));
+                rows.push((p.name, format!("{base}/projects/{}", p.slug), p.tagline, p.created_at));
             }
             "/"
         }
         "guides.xml" => {
-            for &(slug, title, _, desc) in crate::views::guides::GUIDES {
-                rows.push((title.into(), format!("{base}/guides/{slug}"), desc.into()));
+            for &(slug, title, date, desc) in crate::views::guides::GUIDES {
+                rows.push((title.into(), format!("{base}/guides/{slug}"), desc.into(), format!("{date}T00:00:00Z")));
             }
             "/guides"
         }
@@ -359,14 +359,30 @@ pub async fn feed(
             let mut jobs = db::list_jobs(&state.pool).await?;
             jobs.sort_by_key(|j| std::cmp::Reverse((j.created_at.clone(), j.id)));
             for j in jobs.into_iter().take(50) {
-                rows.push((format!("{} at {}", j.title, j.company), format!("{base}/jobs/{}", j.slug), j.description));
+                rows.push((
+                    format!("{} at {}", j.title, j.company),
+                    format!("{base}/jobs/{}", j.slug),
+                    j.description,
+                    j.created_at,
+                ));
             }
             "/jobs"
         }
         _ => return Ok(StatusCode::NOT_FOUND.into_response()),
     };
     let title = format!("Built with Rust: {}", feed.trim_end_matches(".xml"));
-    let xml=maud::html!{rss version="2.0"{channel{title{(title)} link{(base)(hub)} description{(title)} @for (name,url,desc) in rows{item{title{(name)} link{(url)} guid{(url)} description{(desc)}}}}}}.into_string();
+    use time::format_description::well_known::{Rfc2822, Rfc3339};
+    let xml = maud::html! {
+        rss version="2.0" { channel {
+            title { (title) } link { (base)(hub) } description { (title) }
+            @for (name,url,desc,date) in rows { item {
+                title { (name) } link { (url) } guid { (url) } description { (desc) }
+                @if let Some(date)=time::OffsetDateTime::parse(&date,&Rfc3339).ok().and_then(|d|d.format(&Rfc2822).ok()) {
+                    pubDate { (date) }
+                }
+            }}
+        }}
+    }.into_string();
     Ok(state
         .cache
         .insert_until(key, Bytes::from(xml), "application/rss+xml; charset=utf-8", "public, no-cache", deadline)

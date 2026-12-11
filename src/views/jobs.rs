@@ -3,21 +3,27 @@ use crate::db::Job;
 use maud::{Markup, html};
 
 fn salary(j: &Job) -> Option<String> {
-    let (min, max) = (j.salary_min?, j.salary_max?);
-    let sym = match j.salary_currency.as_str() {
-        "USD" => "$",
-        "EUR" => "€",
-        "GBP" => "£",
-        "CHF" => "CHF ",
-        "CAD" | "AUD" => return Some(format!("{} {}k – {}k", j.salary_currency, min / 1000, max / 1000)),
-        _ => "",
+    let prefix = match j.salary_currency.as_str() {
+        "USD" => "$".into(),
+        "EUR" => "€".into(),
+        "GBP" => "£".into(),
+        other => format!("{other} "),
+    };
+    let amount =
+        |n: i64| if n >= 1000 && n % 1000 == 0 { format!("{prefix}{}k", n / 1000) } else { format!("{prefix}{n}") };
+    let range = match (j.salary_min, j.salary_max) {
+        (Some(a), Some(b)) if a != b => format!("{} – {}", amount(a), amount(b)),
+        (Some(a), Some(_)) => amount(a),
+        (Some(a), None) => format!("From {}", amount(a)),
+        (None, Some(b)) => format!("Up to {}", amount(b)),
+        (None, None) => return None,
     };
     let period = match j.salary_period.as_str() {
-        "hour" => "/hr",
-        "month" => "/mo",
-        _ => "/yr",
+        "hour" => "hr",
+        "month" => "mo",
+        _ => "yr",
     };
-    Some(format!("{sym}{}k – {}k{period}", min / 1000, max / 1000))
+    Some(format!("{range}/{period}"))
 }
 
 fn workplace_label(w: &str) -> &'static str {
@@ -94,6 +100,16 @@ fn schema(value: serde_json::Value) -> Markup {
 pub fn show(j: &Job, related: &[Job], base: &str) -> Markup {
     use serde_json::json;
     let mut posting = json!({"@context":"https://schema.org","@type":"JobPosting","title":j.title,"description":j.description,"datePosted":j.posted_at,"url":format!("{base}/jobs/{}",j.slug),"hiringOrganization":{"@type":"Organization","name":j.company}});
+    if j.salary_min.is_some() || j.salary_max.is_some() {
+        let mut value = json!({"@type":"QuantitativeValue","unitText":j.salary_period.to_uppercase()});
+        if let Some(min) = j.salary_min {
+            value["minValue"] = json!(min);
+        }
+        if let Some(max) = j.salary_max {
+            value["maxValue"] = json!(max);
+        }
+        posting["baseSalary"] = json!({"@type":"MonetaryAmount","currency":j.salary_currency,"value":value});
+    }
     if let Some(logo) = &j.logo_url {
         posting["hiringOrganization"]["logo"] = json!(logo);
     }
