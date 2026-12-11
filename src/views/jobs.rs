@@ -164,6 +164,16 @@ pub fn index(jobs: &[Job], base: &str, f: &Filters) -> Markup {
     }
 }
 
+fn referral_url(raw: &str) -> String {
+    let Ok(mut url) = reqwest::Url::parse(raw) else { return raw.to_owned() };
+    for (key, value) in [("utm_source", "builtwithrust"), ("utm_medium", "referral"), ("utm_campaign", "jobs")] {
+        if !url.query_pairs().any(|(k, _)| k == key) {
+            url.query_pairs_mut().append_pair(key, value);
+        }
+    }
+    url.to_string()
+}
+
 fn schema(value: serde_json::Value) -> Markup {
     html! {script type="application/ld+json" { (maud::PreEscaped(value.to_string().replace('<',"\\u003c"))) } }
 }
@@ -215,14 +225,14 @@ pub fn show(j: &Job, related: &[Job], base: &str) -> Markup {
                     p class="tagline-lg" { (j.company) }
                 }
                 div class="project-actions" {
-                    a class="btn btn-primary" href=(j.url) rel="noopener nofollow" target="_blank" { "Apply on employer site ↗" }
+                    a class="btn btn-primary" href=(referral_url(&j.url)) rel="noopener nofollow" target="_blank" { "Apply on employer site ↗" }
                 }
             }
             div class="project-body" {
                 div class="prose" {
                     @for para in j.description.split("\n\n") { p { (para.trim()) } }
                     @if let Some(src) = j.source_url.as_deref().filter(|s| !s.is_empty()) {
-                        p class="muted small" { "Source: " a href=(src) rel="noopener nofollow" { (j.source_name.as_deref().unwrap_or(src)) } }
+                        p class="muted small" { "Source: " a href=(referral_url(src)) rel="noopener nofollow" { (j.source_name.as_deref().unwrap_or(src)) } }
                     }
                 }
                 aside class="project-meta" {
