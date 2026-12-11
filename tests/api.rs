@@ -1548,3 +1548,28 @@ async fn jobs_search_public_fields_and_combine_facets() {
         assert!(!send(&app, get(path)).await.2.contains("/jobs/filtered"));
     }
 }
+
+#[tokio::test]
+async fn jobs_sort_is_independent_of_featured_status() {
+    let (_, app, _dir) = app().await;
+    for (slug, company, posted, featured) in [
+        ("alpha", "Acme", "2025-01-01T00:00:00Z", false),
+        ("beta", "Beta", "2024-01-01T00:00:00Z", true),
+        ("gamma", "Gamma", "2026-01-01T00:00:00Z", false),
+    ] {
+        let mut j = sample_job(slug);
+        j["company"] = json!(company);
+        j["posted_at"] = json!(posted);
+        j["featured"] = json!(featured);
+        assert_eq!(send(&app, admin_json("POST", "/api/admin/jobs", j)).await.0, StatusCode::OK);
+    }
+    for (path, slugs) in [
+        ("/jobs", ["beta", "gamma", "alpha"]),
+        ("/jobs?sort=newest", ["gamma", "alpha", "beta"]),
+        ("/jobs?sort=company", ["alpha", "beta", "gamma"]),
+    ] {
+        let body = send(&app, get(path)).await.2;
+        let offsets = slugs.map(|s| body.find(&format!("href=\"/jobs/{s}\"")).unwrap());
+        assert!(offsets[0] < offsets[1] && offsets[1] < offsets[2], "{path}");
+    }
+}

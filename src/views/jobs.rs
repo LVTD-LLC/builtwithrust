@@ -136,7 +136,7 @@ pub fn index(jobs: &[Job], base: &str, f: &Filters) -> Markup {
                 button class="btn btn-primary" type="submit" {"Apply"}
                 @if f.active(){ a href="/jobs" {"Clear"} }
             }
-            @if f.active() {p class="muted" {(rows.len()) " matching opening(s)"}}
+            @if f.active() {p class="muted" {(rows.len()) @if rows.len()==1 {" matching opening"} @else {" matching openings"}}}
             @if rows.is_empty() && f.active(){p class="empty" {"No matching roles. Try fewer filters."}} @else if rows.is_empty() {
                 p class="empty" { "No open roles right now. Check back soon." }
             } @else {
@@ -166,6 +166,13 @@ fn schema(value: serde_json::Value) -> Markup {
 pub fn show(j: &Job, related: &[Job], base: &str) -> Markup {
     use serde_json::json;
     let mut posting = json!({"@context":"https://schema.org","@type":"JobPosting","title":j.title,"description":j.description,"datePosted":j.posted_at,"url":format!("{base}/jobs/{}",j.slug),"hiringOrganization":{"@type":"Organization","name":j.company}});
+    if let Some(kind) = &j.employment_type {
+        posting["employmentType"] = json!(match kind.as_str() {
+            "contract" => "CONTRACTOR".into(),
+            "internship" => "INTERN".into(),
+            other => other.replace('-', "_").to_uppercase(),
+        });
+    }
     if j.salary_min.is_some() || j.salary_max.is_some() {
         let mut value = json!({"@type":"QuantitativeValue","unitText":j.salary_period.to_uppercase()});
         if let Some(min) = j.salary_min {
@@ -182,7 +189,9 @@ pub fn show(j: &Job, related: &[Job], base: &str) -> Markup {
     if let Some(end) = &j.expires_at {
         posting["validThrough"] = json!(end);
     }
-    if let Some(loc) = &j.location {
+    if let Some(loc) =
+        if j.workplace == "remote" { j.eligible_region.as_ref().or(j.location.as_ref()) } else { j.location.as_ref() }
+    {
         if j.workplace == "remote" {
             posting["applicantLocationRequirements"] = json!({"@type":"Place","name":loc});
         } else {
