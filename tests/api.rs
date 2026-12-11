@@ -1530,3 +1530,21 @@ async fn feeds_and_job_visibility_window() {
     }
     assert_eq!(send(&app, get("/jobs/acme-window")).await.0, StatusCode::NOT_FOUND);
 }
+
+#[tokio::test]
+async fn jobs_search_public_fields_and_combine_facets() {
+    let (_, app, _dir) = app().await;
+    let mut j = sample_job("filtered");
+    j["employment_type"] = json!("contract");
+    j["eligible_region"] = json!("DACH");
+    j["visa_sponsorship"] = json!("available");
+    j["contact_email"] = json!("secret@private.invalid");
+    assert_eq!(send(&app, admin_json("POST", "/api/admin/jobs", j)).await.0, StatusCode::OK);
+    let list =
+        send(&app, get("/jobs?q=DACH+ship+tokio&employment_type=contract&workplace=hybrid&sort=company")).await.2;
+    assert!(list.contains("/jobs/filtered"));
+    assert!(!list.contains("Build the core.") && !list.contains("Posted <time"));
+    for path in ["/jobs?q=private.invalid", "/jobs?employment_type=internship", "/jobs?workplace=remote"] {
+        assert!(!send(&app, get(path)).await.2.contains("/jobs/filtered"));
+    }
+}

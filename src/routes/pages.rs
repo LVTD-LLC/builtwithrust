@@ -372,19 +372,31 @@ pub async fn project(
     .await
 }
 
-pub async fn jobs(State(state): State<SharedState>, headers: HeaderMap) -> Result<Response, AppError> {
-    cached_html(&state, &headers, "/jobs".into(), || async {
+pub async fn jobs(
+    State(state): State<SharedState>,
+    headers: HeaderMap,
+    Query(filters): Query<crate::views::jobs::Filters>,
+) -> Result<Response, AppError> {
+    let render = || async {
         let jobs = db::list_jobs(&state.pool).await?;
         let count = jobs.len();
-        let body = crate::views::jobs::index(&jobs,&state.cfg.site_url);
+        let body = crate::views::jobs::index(&jobs, &state.cfg.site_url, &filters);
         let description = if count == 0 {
-            "Rust jobs at companies hiring Rust engineers. Each opening links to the employer's own posting.".to_string()
+            "Rust jobs at companies hiring Rust engineers. Each opening links to the employer's own posting."
+                .to_string()
         } else {
-            format!("{count} Rust job{} at companies hiring Rust engineers. Each opening links to the employer's own posting.", if count == 1 { "" } else { "s" })
+            format!(
+                "{count} Rust job{} at companies hiring Rust engineers. Each opening links to the employer's own posting.",
+                if count == 1 { "" } else { "s" }
+            )
         };
         Ok(page(&state, "Rust jobs", &description, "/jobs", body))
-    })
-    .await
+    };
+    if filters.active() {
+        Ok(html_now(render().await?))
+    } else {
+        cached_html(&state, &headers, "/jobs".into(), render).await
+    }
 }
 
 pub async fn job(

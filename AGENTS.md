@@ -242,3 +242,9 @@ Jobs metadata: use `source_name` and `source_url` for the discovery source
 Optional `logo_url` is the company's public HTTP(S) image. Jobs disappear
 30 days after first insertion or at an earlier explicit expiry; editing a
 slug does not renew it. Footer feeds: /feeds/{projects,guides,jobs}.xml.
+
+Optional job facets: `employment_type` (full-time, part-time, contract, temporary,
+internship, volunteer, per-diem, other), `eligible_region` (verbatim geographic
+eligibility), and `visa_sponsorship` (available or unavailable). Omit unknowns;
+do not infer sponsorship from a remote label. Use the existing `logo_url` for
+a company-supplied image. Without one the board renders employer initials.
