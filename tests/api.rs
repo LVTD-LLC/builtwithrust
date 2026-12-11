@@ -1599,3 +1599,34 @@ async fn paid_job_gets_one_week_even_across_the_age_cutoff() {
     assert_eq!(db::list_jobs(&state.pool).await.unwrap().len(), 1);
     assert!(!db::job_by_slug(&state.pool, "paid").await.unwrap().unwrap().is_live());
 }
+
+#[tokio::test]
+async fn winit_listing_has_compiled_example_and_is_scoped_cached_and_dated() {
+    let (_state, app, _dir) = app().await;
+    let mut winit = sample_project("winit");
+    winit["name"] = json!("Winit");
+    let (status, _, _) = send(&app, admin_json("POST", "/api/admin/projects", winit)).await;
+    assert_eq!(status, StatusCode::OK);
+    let (status, headers, body) = send(&app, get("/projects/winit")).await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(body.contains("<title>Winit Rust crate: 0.30 example &amp; 0.31 beta"));
+    assert!(body.contains("id=\"winit-rust\""));
+    assert!(body.contains("impl ApplicationHandler for App"));
+    assert!(body.contains("fn can_create_surfaces(&amp;mut self, event_loop: &amp;dyn ActiveEventLoop)"));
+    assert!(body.contains("run_app(Box::new(App::default()))"));
+    assert!(body.contains("neither WAYLAND_DISPLAY nor WAYLAND_SOCKET nor DISPLAY is set."));
+    assert!(body.contains("href=\"/?stack=winit\""));
+    assert!(body.contains("href=\"/projects/alacritty\""));
+    assert_eq!(body.matches("<h1").count(), 1);
+    let conditional = Request::get("/projects/winit")
+        .header(header::IF_NONE_MATCH, &headers[header::ETAG])
+        .body(Body::empty())
+        .unwrap();
+    assert_eq!(send(&app, conditional).await.0, StatusCode::NOT_MODIFIED);
+    send(&app, admin_json("POST", "/api/admin/projects", sample_project("unrelated"))).await;
+    let (_, _, body) = send(&app, get("/projects/unrelated")).await;
+    assert!(!body.contains("winit-rust"));
+    let (_, _, sitemap) = send(&app, get("/sitemap.xml")).await;
+    let modified = sitemap.split("/projects/winit</loc><lastmod>").nth(1).unwrap().split('<').next().unwrap();
+    assert!(modified >= "2026-12-11T00:00:00Z");
+}

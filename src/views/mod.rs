@@ -28,6 +28,7 @@ pub mod shadowsocks_context;
 pub mod tauri_context;
 pub mod terminal_guide;
 pub mod uv_guide;
+pub mod winit_context;
 pub mod zed_context;
 
 use crate::AppState;
