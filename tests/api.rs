@@ -499,7 +499,7 @@ async fn jobs_pages_are_discoverable_cached_and_purged_on_write() {
     assert_eq!(status, StatusCode::OK);
     assert!(body.contains("<h1>Senior Rust Engineer</h1>"));
     assert!(body.contains(r#"rel="canonical" href="http://test.local/jobs/acme-senior""#));
-    assert!(body.contains(r#"href="https://acme.example/jobs/1" rel="noopener nofollow""#));
+    assert!(body.contains(r#"href="https://acme.example/jobs/1?utm_source=builtwithrust&amp;utm_medium=referral&amp;utm_campaign=jobs" rel="noopener nofollow""#));
     assert!(body.contains("$140k") && body.contains("180k/yr"), "salary line");
     assert!(body.contains("Hybrid · Berlin"));
     assert!(body.contains("<p>Build the core.</p>"));
