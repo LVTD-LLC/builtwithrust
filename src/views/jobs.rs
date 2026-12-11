@@ -177,7 +177,7 @@ fn referral_url(raw: &str) -> String {
 fn schema(value: serde_json::Value) -> Markup {
     html! {script type="application/ld+json" { (maud::PreEscaped(value.to_string().replace('<',"\\u003c"))) } }
 }
-pub fn show(j: &Job, related: &[Job], base: &str) -> Markup {
+pub fn show(j: &Job, related: &[Job], base: &str, sponsorship: bool) -> Markup {
     use serde_json::json;
     let mut posting = json!({"@context":"https://schema.org","@type":"JobPosting","title":j.title,"description":j.description,"datePosted":j.posted_at,"url":format!("{base}/jobs/{}",j.slug),"hiringOrganization":{"@type":"Organization","name":j.company}});
     if let Some(kind) = &j.employment_type {
@@ -226,6 +226,13 @@ pub fn show(j: &Job, related: &[Job], base: &str) -> Markup {
                 }
                 div class="project-actions" {
                     a class="btn btn-primary" href=(referral_url(&j.url)) rel="noopener nofollow" target="_blank" { "Apply on employer site ↗" }
+                    @if sponsorship && j.expires_at.as_ref().is_none_or(|e| e >= &crate::db::now_plus_days(7)) {
+                        form action="/api/jobs/checkout" method="post" {
+                            input type="hidden" name="job_slug" value=(j.slug);
+                            button class="btn" type="submit" {"Feature this job posting"}
+                            p class="small muted" {"$599 USD once · 7 days highlighted at the top of the jobs board."}
+                        }
+                    }
                 }
             }
             div class="project-body" {

@@ -70,7 +70,15 @@ impl Stripe {
             // Advertising is not eligible for Stripe merchant-of-record checkout.
             ("managed_payments[enabled]", "false".into()),
             ("adaptive_pricing[enabled]", "false".into()),
-            ("line_items[0][price]", self.cfg.price_id.clone()),
+            (
+                "line_items[0][price]",
+                if metadata_key == "metadata[job_slug]" {
+                    std::env::var("STRIPE_JOB_PRICE_ID")
+                        .map_err(|_| StripeError::Api("Job price not configured".into()))?
+                } else {
+                    self.cfg.price_id.clone()
+                },
+            ),
             ("line_items[0][quantity]", "1".into()),
             ("success_url", success_url.into()),
             ("cancel_url", cancel_url.into()),

@@ -1,0 +1,7 @@
+ALTER TABLE jobs ADD COLUMN paid_until TEXT;
+ALTER TABLE jobs ADD COLUMN promoted_at TEXT;
+CREATE TABLE job_checkouts (
+  session_id TEXT PRIMARY KEY,
+  job_id INTEGER NOT NULL REFERENCES jobs(id) ON DELETE CASCADE,
+  fulfilled INTEGER NOT NULL DEFAULT 0
+);

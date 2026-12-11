@@ -57,6 +57,7 @@ pub fn router(state: SharedState) -> Router {
         .route("/submit/thanks", get(api::submit_thanks))
         .route("/feature/success", get(pages::feature_success))
         .route("/feature/cancel", get(pages::feature_cancel))
+        .route("/api/jobs/checkout", post(api::job_checkout))
         .route("/api/checkout", post(api::checkout))
         .route("/api/stripe/webhook", post(api::stripe_webhook))
         .route("/healthz", get(api::healthz))
