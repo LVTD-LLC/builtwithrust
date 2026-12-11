@@ -219,20 +219,14 @@ pub fn show(j: &Job, related: &[Job], base: &str, sponsorship: bool) -> Markup {
     html! {
         section class="page" {
             (schema(posting)) nav class="small muted" aria-label="Breadcrumb" { a href="/jobs" { "Jobs" } " / " (j.company) }
-            header class="project-head" { (logo(j))
+            header class="project-head job-detail-head" { (logo(j))
                 div {
                     h1 { (j.title) }
                     p class="tagline-lg" { (j.company) }
                 }
                 div class="project-actions" {
                     a class="btn btn-primary" href=(referral_url(&j.url)) rel="noopener nofollow" target="_blank" { "Apply on employer site ↗" }
-                    @if sponsorship && j.expires_at.as_ref().is_none_or(|e| e >= &crate::db::now_plus_days(7)) {
-                        form action="/api/jobs/checkout" method="post" {
-                            input type="hidden" name="job_slug" value=(j.slug);
-                            button class="btn" type="submit" {"Feature this job posting"}
-                            p class="small muted" {"$599 USD once · 7 days highlighted at the top of the jobs board."}
-                        }
-                    }
+
                 }
             }
             div class="project-body" {
@@ -242,7 +236,8 @@ pub fn show(j: &Job, related: &[Job], base: &str, sponsorship: bool) -> Markup {
                         p class="muted small" { "Source: " a href=(referral_url(src)) rel="noopener nofollow" { (j.source_name.as_deref().unwrap_or(src)) } }
                     }
                 }
-                aside class="project-meta" {
+                div class="job-detail-rail" {
+                aside class="project-meta job-detail-facts" {
                     h2 {"Role details"}
                     (meta(j))
                     @if let Some(v)=&j.eligible_region {p {"Eligible region: " (v)}}
@@ -253,6 +248,19 @@ pub fn show(j: &Job, related: &[Job], base: &str, sponsorship: bool) -> Markup {
                         div class="pills" { @for t in tags { span class="pill" { (t) } } }
                     }
                     p class="muted small" { "Posted " time datetime=(j.posted_at) { (date(&j.posted_at)) } }
+                }
+                @if sponsorship && j.expires_at.as_ref().is_none_or(|e| e >= &crate::db::now_plus_days(7)) {
+                    aside class="job-promo" aria-label="Employer promotion" {
+                        span class="job-promo-label" {"For employers"}
+                        h2 {"Feature this role"}
+                        p {"Highlight this posting at the top of the Rust jobs board for 7 days."}
+                        form action="/api/jobs/checkout" method="post" {
+                            input type="hidden" name="job_slug" value=(j.slug);
+                            button class="btn" type="submit" {"Feature this job · $599"}
+                        }
+                        small {"One-time payment in USD"}
+                    }
+                }
                 }
             }
             @if !related.is_empty() {
