@@ -39,10 +39,14 @@ pub fn date(iso: &str) -> &str {
 }
 
 fn fact(label: &str, value: &str, path: &str) -> Markup {
-    html! { li {span {svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true" {path d=(path) {}} (label)} span class="value" {(value)} }}
+    html! { li {span {svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true" {path d=(path) {}} span class="fact-label" {(label)}} span class="value" {(value)} }}
 }
 fn meta(j: &Job) -> Markup {
     let place = match &j.location {
+        Some(l) if j.workplace == "remote" && l.to_ascii_lowercase().starts_with("remote ") => l.clone(),
+        Some(l) if j.workplace == "remote" && l.to_ascii_lowercase().ends_with(" (remote)") => {
+            format!("Remote · {}", &l[..l.len() - 9])
+        }
         Some(l) => format!("{} · {l}", workplace_label(&j.workplace)),
         None => workplace_label(&j.workplace).into(),
     };
