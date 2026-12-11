@@ -33,6 +33,8 @@ pub fn router(state: SharedState) -> Router {
         .route("/newsletter", get(newsletter::form).post(newsletter::subscribe))
         .route("/newsletter/thanks", get(newsletter::thanks))
         .route("/privacy", get(privacy))
+        .route("/jobs", get(pages::jobs))
+        .route("/jobs/{slug}", get(pages::job))
         .route("/categories", get(pages::categories))
         .route("/categories/{slug}", get(pages::category))
         .route("/projects/{slug}", get(pages::project))

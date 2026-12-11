@@ -1,0 +1,132 @@
+//! Job board: a cached list and one cached page per job.
+use crate::db::Job;
+use maud::{Markup, html};
+
+fn salary(j: &Job) -> Option<String> {
+    let (min, max) = (j.salary_min?, j.salary_max?);
+    let sym = match j.salary_currency.as_str() {
+        "USD" => "$",
+        "EUR" => "€",
+        "GBP" => "£",
+        "CHF" => "CHF ",
+        "CAD" | "AUD" => return Some(format!("{} {}k – {}k", j.salary_currency, min / 1000, max / 1000)),
+        _ => "",
+    };
+    let period = match j.salary_period.as_str() {
+        "hour" => "/hr",
+        "month" => "/mo",
+        _ => "/yr",
+    };
+    Some(format!("{sym}{}k – {}k{period}", min / 1000, max / 1000))
+}
+
+fn workplace_label(w: &str) -> &'static str {
+    match w {
+        "hybrid" => "Hybrid",
+        "onsite" => "On-site",
+        _ => "Remote",
+    }
+}
+
+pub fn date(iso: &str) -> &str {
+    iso.split('T').next().unwrap_or(iso)
+}
+
+fn meta(j: &Job) -> Markup {
+    html! {
+        ul class="stats" {
+            li { span { "Company" } span class="leader" {} span class="value" { (j.company) } }
+            @if let Some(l) = j.location.as_deref().filter(|l| !l.is_empty()) {
+                li { span { "Location" } span class="leader" {} span class="value" { (workplace_label(&j.workplace)) " · " (l) } }
+            } @else {
+                li { span { "Workplace" } span class="leader" {} span class="value" { (workplace_label(&j.workplace)) } }
+            }
+            @if let Some(s) = j.seniority.as_deref().filter(|s| !s.is_empty()) {
+                li { span { "Level" } span class="leader" {} span class="value" { (s) } }
+            }
+            @if let Some(s) = salary(j) {
+                li { span { "Salary" } span class="leader" {} span class="value" { (s) } }
+            }
+        }
+    }
+}
+
+pub fn index(jobs: &[Job]) -> Markup {
+    let mut rows: Vec<&Job> = jobs.iter().filter(|j| j.published != 0).collect();
+    rows.sort_by_key(|j| (std::cmp::Reverse(j.featured), std::cmp::Reverse(j.posted_at.clone())));
+    html! {
+        section class="page" {
+            h1 { "Rust jobs" }
+            p class="lede" { "Companies hiring Rust engineers. Each opening links to the employer's own posting." }
+            @if rows.is_empty() {
+                p class="empty" { "No open roles right now. Check back soon." }
+            } @else {
+                div class="jobs-list" {
+                    @for j in rows {
+                        a class={ "card job-row" @if j.featured != 0 { " card-featured" } } href={ "/jobs/" (j.slug) } {
+                            div class="card-head" {
+                                h3 { (j.title) }
+                                @if j.featured != 0 { span class="pill pill-featured" { "Featured" } }
+                            }
+                            p class="muted job-company" { (j.company) " · " (workplace_label(&j.workplace))
+                                @if let Some(l) = j.location.as_deref().filter(|l| !l.is_empty()) { " · " (l) }
+                            }
+                            @let tags = j.tags_list();
+                            @if !tags.is_empty() {
+                                div class="pills" { @for t in tags.iter().take(6) { span class="pill" { (t) } } }
+                            }
+                            span class="muted small" { "Posted " time datetime=(j.posted_at) { (date(&j.posted_at)) } }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+pub fn show(j: &Job, related: &[Job]) -> Markup {
+    html! {
+        section class="page" {
+            nav class="small muted" aria-label="Breadcrumb" { a href="/jobs" { "Jobs" } " / " (j.company) }
+            header class="project-head" {
+                div {
+                    h1 { (j.title) }
+                    p class="tagline-lg" { (j.company) }
+                }
+                div class="project-actions" {
+                    a class="btn btn-primary" href=(j.url) rel="noopener nofollow" target="_blank" { "Apply on " (j.source_name.as_deref().unwrap_or("company site")) " ↗" }
+                }
+            }
+            div class="project-body" {
+                div class="prose" {
+                    @for para in j.description.split("\n\n") { p { (para.trim()) } }
+                    @if let Some(src) = j.source_url.as_deref().filter(|s| !s.is_empty()) {
+                        p class="muted small" { "Source: " a href=(src) rel="noopener nofollow" { (j.source_name.as_deref().unwrap_or(src)) } }
+                    }
+                }
+                aside class="project-meta" {
+                    (meta(j))
+                    @let tags = j.tags_list();
+                    @if !tags.is_empty() {
+                        h3 { "Tags" }
+                        div class="pills" { @for t in tags { span class="pill" { (t) } } }
+                    }
+                    p class="muted small" { "Posted " time datetime=(j.posted_at) { (date(&j.posted_at)) } }
+                }
+            }
+            @if !related.is_empty() {
+                section class="related" {
+                    h2 { "More Rust jobs" }
+                    div class="grid" {
+                        @for r in related {
+                            a class="card card-compact" href={ "/jobs/" (r.slug) } {
+                                h3 { (r.title) }
+                                p class="muted" { (r.company) " · " (workplace_label(&r.workplace)) }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

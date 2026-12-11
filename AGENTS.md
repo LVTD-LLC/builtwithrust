@@ -114,6 +114,9 @@ All routes need `Authorization: Bearer $ADMIN_TOKEN`. JSON in, JSON out.
 | GET | `/api/admin/submissions?status=pending\|approved\|rejected\|all` | review queue |
 | POST | `/api/admin/submissions/{id}/review` | `{"status":"approved","project":{...}}` or `{"status":"rejected"}` |
 | POST | `/api/admin/cache/purge` | drop the render cache |
+| GET | `/api/admin/jobs` | every job, published or not |
+| POST | `/api/admin/jobs` | create or update one job (keyed by `slug`); purges cache |
+| DELETE | `/api/admin/jobs/{slug}` | remove a job; purges cache |
 
 Project payload (only `name`, `tagline`, `website_url` required):
 
@@ -156,6 +159,39 @@ curl -s -X POST -H "Authorization: Bearer $ADMIN_TOKEN" -H 'content-type: applic
 curl -s -X POST -H "Authorization: Bearer $ADMIN_TOKEN" -H 'content-type: application/json' \
   $SITE_URL/api/admin/projects -d @project.json
 ```
+
+## Jobs board
+
+`/jobs` lists published, unexpired jobs (featured first, then newest); each has a page at `/jobs/{slug}` that links out to the employer's own posting. There is no public submission form. Editors (and the daily Scout cron) add jobs through the admin API:
+
+```json
+{
+  "title": "Senior Rust Engineer",
+  "company": "Acme",
+  "url": "https://acme.example/jobs/123",
+  "description": "Plain text. Blank line = new paragraph.",
+  "location": "Berlin",
+  "workplace": "remote",
+  "seniority": "Senior",
+  "salary_min": 140000,
+  "salary_max": 180000,
+  "salary_currency": "USD",
+  "salary_period": "year",
+  "tags": ["tokio", "postgres"],
+  "source_url": "https://acme.example/jobs/123",
+  "source_name": "Acme careers",
+  "posted_at": "2026-12-11T00:00:00Z",
+  "expires_at": "2027-01-10T00:00:00Z",
+  "published": true,
+  "featured": false
+}
+```
+
+- Required: `title`, `company`, `url` (http(s)). Everything else has a default.
+- `slug` defaults to `company-title-YYYY-MM-DD` (from `posted_at`). Re-posting the same slug updates in place, so always pass `posted_at` for a posting found on a given day to keep the slug stable.
+- `workplace`: `remote` | `hybrid` | `onsite`. `salary_period`: `year` | `month` | `hour`. `salary_currency`: 3-letter code.
+- `expires_at` hides the job from public pages automatically; set it to posting date + 30-60 days unless the source says otherwise.
+- `GET /api/admin/jobs` returns every job, including unpublished and expired ones, so a daily run can check for duplicates before adding.
 
 ## Payments (Stripe)
 

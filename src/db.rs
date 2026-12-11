@@ -170,6 +170,99 @@ fn default_true() -> bool {
     true
 }
 
+/// A job-board entry as returned by the admin API. `tags` is a real array so
+/// callers never have to parse JSON inside JSON.
+#[derive(Debug, Clone, Serialize, FromRow)]
+pub struct Job {
+    pub id: i64,
+    pub slug: String,
+    pub title: String,
+    pub company: String,
+    pub description: String,
+    pub url: String,
+    pub location: Option<String>,
+    pub workplace: String,
+    pub seniority: Option<String>,
+    pub salary_min: Option<i64>,
+    pub salary_max: Option<i64>,
+    pub salary_currency: String,
+    pub salary_period: String,
+    #[serde(serialize_with = "serialize_tags")]
+    pub tags: String,
+    pub source_url: Option<String>,
+    pub source_name: Option<String>,
+    pub published: i64,
+    pub featured: i64,
+    pub posted_at: String,
+    pub expires_at: Option<String>,
+    pub created_at: String,
+    pub updated_at: String,
+}
+
+impl Job {
+    pub fn tags_list(&self) -> Vec<String> {
+        serde_json::from_str(&self.tags).unwrap_or_default()
+    }
+
+    /// Visible to visitors: published and not past its expiry.
+    pub fn is_live(&self) -> bool {
+        self.published != 0 && self.expires_at.as_deref().is_none_or(|e| e > now().as_str())
+    }
+}
+
+/// Payload accepted by the admin API to create or update a job.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct JobInput {
+    pub title: String,
+    pub company: String,
+    pub url: String,
+    #[serde(default)]
+    pub slug: Option<String>,
+    #[serde(default)]
+    pub description: String,
+    #[serde(default)]
+    pub location: Option<String>,
+    #[serde(default = "default_workplace")]
+    pub workplace: String,
+    #[serde(default)]
+    pub seniority: Option<String>,
+    #[serde(default)]
+    pub salary_min: Option<i64>,
+    #[serde(default)]
+    pub salary_max: Option<i64>,
+    #[serde(default = "default_currency")]
+    pub salary_currency: String,
+    #[serde(default = "default_period")]
+    pub salary_period: String,
+    #[serde(default)]
+    pub tags: Vec<String>,
+    #[serde(default)]
+    pub source_url: Option<String>,
+    #[serde(default)]
+    pub source_name: Option<String>,
+    #[serde(default = "default_true")]
+    pub published: bool,
+    #[serde(default)]
+    pub featured: bool,
+    /// Posting date as RFC3339 UTC. Defaults to now.
+    #[serde(default)]
+    pub posted_at: Option<String>,
+    #[serde(default)]
+    pub expires_at: Option<String>,
+}
+
+fn default_workplace() -> String {
+    "remote".into()
+}
+
+fn default_currency() -> String {
+    "USD".into()
+}
+
+fn default_period() -> String {
+    "year".into()
+}
+
 pub fn slugify(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
     let mut last_dash = true;
@@ -479,6 +572,152 @@ pub async fn review_submission(pool: &Pool, id: i64, status: &str, project_id: O
     )
     .execute(pool)
     .await?;
+    Ok(res.rows_affected() > 0)
+}
+
+// ---------------------------------------------------------------------------
+// Jobs
+// ---------------------------------------------------------------------------
+
+macro_rules! job_select {
+    ($tail:literal) => {
+        concat!(
+            "SELECT id, slug, title, company, description, url, location, workplace, seniority, ",
+            "salary_min, salary_max, salary_currency, salary_period, tags, source_url, source_name, ",
+            "published, featured, posted_at, expires_at, created_at, updated_at FROM jobs ",
+            $tail
+        )
+    };
+}
+
+/// Jobs a visitor may see: published and not past expiry. Featured first, then newest.
+pub async fn list_jobs(pool: &Pool) -> sqlx::Result<Vec<Job>> {
+    let now = now();
+    sqlx::query_as::<_, Job>(job_select!(
+        "WHERE published = 1 AND (expires_at IS NULL OR expires_at > ?1) ORDER BY featured DESC, posted_at DESC, id DESC"
+    ))
+    .bind(now)
+    .fetch_all(pool)
+    .await
+}
+
+/// Every job, published or not, for the admin API.
+pub async fn all_jobs(pool: &Pool) -> sqlx::Result<Vec<Job>> {
+    sqlx::query_as::<_, Job>(job_select!("ORDER BY posted_at DESC, id DESC")).fetch_all(pool).await
+}
+
+pub async fn job_by_slug(pool: &Pool, slug: &str) -> sqlx::Result<Option<Job>> {
+    sqlx::query_as::<_, Job>(job_select!("WHERE slug = ?1")).bind(slug).fetch_optional(pool).await
+}
+
+/// Live jobs other than the given one, newest first.
+pub async fn related_jobs(pool: &Pool, job: &Job) -> sqlx::Result<Vec<Job>> {
+    let now = now();
+    sqlx::query_as::<_, Job>(job_select!(
+        "WHERE published = 1 AND id != ?1 AND (expires_at IS NULL OR expires_at > ?2) ORDER BY featured DESC, posted_at DESC, id DESC LIMIT 3"
+    ))
+    .bind(job.id)
+    .bind(now)
+    .fetch_all(pool)
+    .await
+}
+
+fn serialize_tags<S: serde::Serializer>(tags: &str, s: S) -> Result<S::Ok, S::Error> {
+    serde_json::from_str::<Vec<String>>(tags).unwrap_or_default().serialize(s)
+}
+
+/// Insert or update a job keyed by slug. Returns the stored job.
+pub async fn upsert_job(pool: &Pool, input: &JobInput) -> anyhow::Result<Job> {
+    let slug = input.slug.as_deref().map(slugify).filter(|s| !s.is_empty()).unwrap_or_else(|| {
+        let base = slugify(&format!("{} {}", input.company, input.title));
+        // Keep distinct postings with the same title and company apart.
+        match input.posted_at.as_deref().and_then(|p| p.get(..10)) {
+            Some(day) => format!("{base}-{day}"),
+            None => base,
+        }
+    });
+    anyhow::ensure!(!slug.is_empty(), "slug cannot be empty");
+    anyhow::ensure!(
+        input.url.starts_with("http://") || input.url.starts_with("https://"),
+        "url must start with http:// or https://"
+    );
+    anyhow::ensure!(
+        matches!(input.workplace.as_str(), "remote" | "hybrid" | "onsite"),
+        "workplace must be remote, hybrid or onsite"
+    );
+    anyhow::ensure!(
+        input.salary_currency.len() == 3 && input.salary_currency.chars().all(|c| c.is_ascii_alphabetic()),
+        "salary_currency must be a 3-letter code such as USD or EUR"
+    );
+    anyhow::ensure!(
+        matches!(input.salary_period.as_str(), "year" | "month" | "hour"),
+        "salary_period must be year, month or hour"
+    );
+    anyhow::ensure!(
+        input.salary_min.is_none_or(|min| min >= 0) && input.salary_max.is_none_or(|max| max >= 0),
+        "salary_min and salary_max must be zero or more"
+    );
+    anyhow::ensure!(
+        !matches!((input.salary_min, input.salary_max), (Some(min), Some(max)) if min > max),
+        "salary_min must not exceed salary_max"
+    );
+    let posted_at =
+        input.posted_at.as_deref().map(str::trim).filter(|p| !p.is_empty()).map(String::from).unwrap_or_else(now);
+    anyhow::ensure!(
+        time::OffsetDateTime::parse(&posted_at, &Rfc3339).is_ok(),
+        "posted_at must be an RFC3339 UTC timestamp such as 2026-12-11T00:00:00Z"
+    );
+    let expires_at = input.expires_at.as_deref().map(str::trim).filter(|p| !p.is_empty()).map(String::from);
+    anyhow::ensure!(
+        expires_at.as_deref().is_none_or(|e| time::OffsetDateTime::parse(e, &Rfc3339).is_ok()),
+        "expires_at must be an RFC3339 UTC timestamp such as 2027-03-01T00:00:00Z"
+    );
+    let tags: Vec<String> = input.tags.iter().map(|t| t.trim().to_string()).filter(|t| !t.is_empty()).collect();
+    let tags = serde_json::to_string(&tags)?;
+    let now = now();
+    sqlx::query!(
+        r#"INSERT INTO jobs
+             (slug, title, company, description, url, location, workplace, seniority, salary_min, salary_max,
+              salary_currency, salary_period, tags, source_url, source_name, published, featured, posted_at,
+              expires_at, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+           ON CONFLICT(slug) DO UPDATE SET
+             title = excluded.title, company = excluded.company, description = excluded.description,
+             url = excluded.url, location = excluded.location, workplace = excluded.workplace,
+             seniority = excluded.seniority, salary_min = excluded.salary_min, salary_max = excluded.salary_max,
+             salary_currency = excluded.salary_currency, salary_period = excluded.salary_period,
+             tags = excluded.tags, source_url = excluded.source_url, source_name = excluded.source_name,
+             published = excluded.published, featured = excluded.featured, posted_at = excluded.posted_at,
+             expires_at = excluded.expires_at, updated_at = excluded.updated_at"#,
+        slug,
+        input.title.trim(),
+        input.company.trim(),
+        input.description.trim(),
+        input.url.trim(),
+        input.location.as_deref().map(str::trim).filter(|l| !l.is_empty()),
+        input.workplace,
+        input.seniority.as_deref().map(str::trim).filter(|s| !s.is_empty()),
+        input.salary_min,
+        input.salary_max,
+        input.salary_currency.to_ascii_uppercase(),
+        input.salary_period,
+        tags,
+        input.source_url.as_deref().map(str::trim).filter(|s| !s.is_empty()),
+        input.source_name.as_deref().map(str::trim).filter(|s| !s.is_empty()),
+        input.published as i64,
+        input.featured as i64,
+        posted_at,
+        expires_at,
+        now,
+        now,
+    )
+    .execute(pool)
+    .await?;
+    job_by_slug(pool, &slug).await?.ok_or_else(|| anyhow::anyhow!("job vanished after upsert"))
+}
+
+pub async fn delete_job(pool: &Pool, slug: &str) -> sqlx::Result<bool> {
+    let res = sqlx::query!(r#"DELETE FROM jobs WHERE slug = ?"#, slug).execute(pool).await?;
     Ok(res.rows_affected() > 0)
 }
 

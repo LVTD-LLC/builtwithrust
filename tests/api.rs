@@ -452,6 +452,162 @@ async fn admin_can_feature_manually() {
     assert_eq!(status, StatusCode::BAD_REQUEST);
 }
 
+fn sample_job(slug: &str) -> Value {
+    json!({
+        "slug": slug, "title": "Senior Rust Engineer", "company": "Acme",
+        "url": "https://acme.example/jobs/1", "description": "Build the core.\n\nShip it.",
+        "location": "Berlin", "workplace": "hybrid", "seniority": "Senior",
+        "salary_min": 140000, "salary_max": 180000, "tags": ["tokio", " postgres "],
+        "source_url": "https://acme.example/jobs/1", "source_name": "Acme careers",
+        "posted_at": "2026-12-01T00:00:00Z", "expires_at": "2099-01-01T00:00:00Z"
+    })
+}
+
+#[tokio::test]
+async fn jobs_pages_are_discoverable_cached_and_purged_on_write() {
+    let (state, app, _dir) = app().await;
+    // Empty state: page renders, nav links to it, sitemap lists it.
+    let (status, _, body) = send(&app, get("/")).await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(body.contains(r#"href="/jobs""#));
+    let (status, _, body) = send(&app, get("/jobs")).await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(body.contains("<h1>Rust jobs</h1>"));
+    assert!(body.contains("No open roles right now"));
+    assert!(body.contains(r#"rel="canonical" href="http://test.local/jobs""#));
+    assert!(!body.contains("More Rust jobs")); // no related list on an empty board
+    let (_, _, sitemap) = send(&app, get("/sitemap.xml")).await;
+    assert!(sitemap.contains("<loc>http://test.local/jobs</loc>"));
+    assert!(!state.cache.is_empty());
+
+    // Writes purge the cache so the new job appears.
+    let (status, _, body) = send(&app, admin_json("POST", "/api/admin/jobs", sample_job("acme-senior"))).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let j: Value = serde_json::from_str(&body).unwrap();
+    assert_eq!(j["slug"], "acme-senior");
+    assert_eq!(j["tags"], json!(["tokio", "postgres"]));
+    assert_eq!(j["published"], 1);
+
+    let (status, _, body) = send(&app, get("/jobs")).await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(body.contains("Senior Rust Engineer"));
+    assert!(body.contains(r#"href="/jobs/acme-senior""#));
+    assert!(body.contains("content=\"1 Rust job at companies"));
+
+    // Detail page.
+    let (status, _, body) = send(&app, get("/jobs/acme-senior")).await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(body.contains("<h1>Senior Rust Engineer</h1>"));
+    assert!(body.contains(r#"rel="canonical" href="http://test.local/jobs/acme-senior""#));
+    assert!(body.contains(r#"href="https://acme.example/jobs/1" rel="noopener nofollow""#));
+    assert!(body.contains("$140k") && body.contains("180k/yr"), "salary line");
+    assert!(body.contains("Hybrid · Berlin"));
+    assert!(body.contains("<p>Build the core.</p>"));
+    assert!(body.contains("<p>Ship it.</p>"));
+    assert!(body.contains("Acme careers"));
+    // Cached: second hit returns the same bytes with an ETag.
+    let (_, headers, _) = send(&app, get("/jobs/acme-senior")).await;
+    assert!(headers[header::ETAG].to_str().is_ok());
+
+    // Admin list includes everything; delete purges.
+    let (status, _, body) = send(&app, admin_json("GET", "/api/admin/jobs", json!({}))).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(serde_json::from_str::<Value>(&body).unwrap().as_array().unwrap().len(), 1);
+    let (status, _, _) = send(&app, admin_json("DELETE", "/api/admin/jobs/acme-senior", json!({}))).await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+    let (status, _, _) = send(&app, get("/jobs/acme-senior")).await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    let (_, _, body) = send(&app, get("/jobs")).await;
+    assert!(!body.contains("Senior Rust Engineer"));
+}
+
+#[tokio::test]
+async fn jobs_hide_unpublished_and_expired_and_sort_featured_first() {
+    let (_state, app, _dir) = app().await;
+    for (slug, extra) in [
+        ("plain", json!({})),
+        ("star", json!({"featured": true, "posted_at": "2026-11-01T00:00:00Z"})),
+        ("expired", json!({"expires_at": "2020-01-01T00:00:00Z"})),
+        ("hidden", json!({"published": false})),
+    ] {
+        let mut job = sample_job(slug);
+        for (k, v) in extra.as_object().unwrap() {
+            job[k] = v.clone();
+        }
+        let (status, _, body) = send(&app, admin_json("POST", "/api/admin/jobs", job)).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+    }
+    let (status, _, body) = send(&app, get("/jobs")).await;
+    assert_eq!(status, StatusCode::OK);
+    let star = body.find("/jobs/star").unwrap();
+    let plain = body.find("/jobs/plain").unwrap();
+    assert!(star < plain, "featured job must come first");
+    assert!(!body.contains("/jobs/expired"));
+    assert!(!body.contains("/jobs/hidden"));
+    for path in ["/jobs/expired", "/jobs/hidden"] {
+        let (status, _, _) = send(&app, get(path)).await;
+        assert_eq!(status, StatusCode::NOT_FOUND, "{path}");
+    }
+    // "More Rust jobs" on the plain page links only to the live sibling.
+    let (_, _, body) = send(&app, get("/jobs/plain")).await;
+    assert!(body.contains("More Rust jobs"));
+    assert!(body.contains(r#"href="/jobs/star""#));
+    assert!(!body.contains(r#"href="/jobs/expired""#));
+}
+
+#[tokio::test]
+async fn jobs_require_token_and_validate_input() {
+    let (_state, app, _dir) = app().await;
+    let (status, _, _) = send(&app, get("/api/admin/jobs")).await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
+    let post = Request::post("/api/admin/jobs").body(Body::from(sample_job("x").to_string())).unwrap();
+    let (status, _, _) = send(&app, post).await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
+
+    for (patch, needle) in [
+        (json!({"url": "ftp://nope"}), "url must start with"),
+        (json!({"workplace": "space"}), "workplace must be"),
+        (json!({"salary_min": 200000, "salary_max": 100000}), "salary_min must not exceed"),
+        (json!({"salary_currency": "DOLLAR"}), "salary_currency"),
+        (json!({"salary_period": "week"}), "salary_period must be"),
+        (json!({"posted_at": "yesterday"}), "posted_at must be"),
+        (json!({"expires_at": "soon"}), "expires_at must be"),
+    ] {
+        let mut job = sample_job("bad");
+        for (k, v) in patch.as_object().unwrap() {
+            job[k] = v.clone();
+        }
+        let (status, _, body) = send(&app, admin_json("POST", "/api/admin/jobs", job)).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
+        assert!(body.contains(needle), "{body}");
+    }
+    // Nothing was stored.
+    let (_, _, body) = send(&app, admin_json("GET", "/api/admin/jobs", json!({}))).await;
+    assert_eq!(body, "[]");
+}
+
+#[tokio::test]
+async fn job_upsert_is_stable_and_defaults_slug_from_posted_date() {
+    let (_state, app, _dir) = app().await;
+    // No slug: derived from company + title + posted_at day.
+    let mut job = sample_job("");
+    job.as_object_mut().unwrap().remove("slug");
+    job["posted_at"] = json!("2026-12-05T10:00:00Z");
+    let (status, _, body) = send(&app, admin_json("POST", "/api/admin/jobs", job.clone())).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(serde_json::from_str::<Value>(&body).unwrap()["slug"], "acme-senior-rust-engineer-2026-12-05");
+
+    // Re-posting with the same derived slug updates in place instead of duplicating.
+    job["title"] = json!("Staff Rust Engineer");
+    job["slug"] = json!("acme-senior-rust-engineer-2026-12-05");
+    let (status, _, _) = send(&app, admin_json("POST", "/api/admin/jobs", job)).await;
+    assert_eq!(status, StatusCode::OK);
+    let (_, _, body) = send(&app, admin_json("GET", "/api/admin/jobs", json!({}))).await;
+    let all = serde_json::from_str::<Value>(&body).unwrap();
+    assert_eq!(all.as_array().unwrap().len(), 1);
+    assert_eq!(all[0]["title"], "Staff Rust Engineer");
+}
+
 #[tokio::test]
 async fn indexnow_ownership_is_public_plain_text() {
     let (_state, router, _dir) = app().await;
