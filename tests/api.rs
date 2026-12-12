@@ -1630,3 +1630,33 @@ async fn winit_listing_has_compiled_example_and_is_scoped_cached_and_dated() {
     let modified = sitemap.split("/projects/winit</loc><lastmod>").nth(1).unwrap().split('<').next().unwrap();
     assert!(modified >= "2026-12-11T00:00:00Z");
 }
+
+#[tokio::test]
+async fn rustup_listing_explains_files_and_toolchain_order_and_is_scoped_cached_and_dated() {
+    let (_state, app, _dir) = app().await;
+    let mut rustup = sample_project("rustup");
+    rustup["name"] = json!("rustup");
+    let (status, _, _) = send(&app, admin_json("POST", "/api/admin/projects", rustup)).await;
+    assert_eq!(status, StatusCode::OK);
+    let (status, headers, body) = send(&app, get("/projects/rustup")).await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(body.contains("<title>rustup, the Rust toolchain installer: ~/.rustup &amp; overrides"));
+    assert!(body.contains("id=\"rustup-explained\""));
+    assert!(body.contains("(directory override for '~/app')"));
+    assert!(body.contains("(overridden by environment variable RUSTUP_TOOLCHAIN)"));
+    assert!(body.contains("RUSTUP_AUTO_INSTALL=0 cargo --version"));
+    assert!(body.contains("rustup self uninstall"));
+    assert!(body.contains("href=\"/projects/zed\""));
+    assert_eq!(body.matches("<h1").count(), 1);
+    let conditional = Request::get("/projects/rustup")
+        .header(header::IF_NONE_MATCH, &headers[header::ETAG])
+        .body(Body::empty())
+        .unwrap();
+    assert_eq!(send(&app, conditional).await.0, StatusCode::NOT_MODIFIED);
+    send(&app, admin_json("POST", "/api/admin/projects", sample_project("unrelated"))).await;
+    let (_, _, body) = send(&app, get("/projects/unrelated")).await;
+    assert!(!body.contains("rustup-explained"));
+    let (_, _, sitemap) = send(&app, get("/sitemap.xml")).await;
+    let modified = sitemap.split("/projects/rustup</loc><lastmod>").nth(1).unwrap().split('<').next().unwrap();
+    assert!(modified >= "2026-12-12T00:00:00Z");
+}

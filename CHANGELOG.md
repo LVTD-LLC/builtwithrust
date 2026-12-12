@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-12
+
+- Explain what rustup installs and which toolchain it runs on the rustup listing: what is in `~/.rustup` and `~/.cargo`, what `rustup self uninstall` removes, the order of `+toolchain`, `RUSTUP_TOOLCHAIN`, directory overrides and `rust-toolchain.toml`, and how to pin a toolchain in CI without relying on auto-install. Correct the listing's license: rustup is MIT OR Apache-2.0, not Apache-2.0 only.
+
 ## 2026-12-11
 
 - Add a compiled Winit 0.30 example to the Winit listing: the `ApplicationHandler` pattern, the deprecation warning older closure-based tutorials trigger, the no-display error, what the 0.31 beta changes (with the ported example), and which apps in the directory use Winit.
