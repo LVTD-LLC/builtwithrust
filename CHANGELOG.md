@@ -2,6 +2,7 @@
 
 ## 2026-12-12
 
+- Fix remote job structured data: publish explicit countries as Country and omit JobPosting when eligibility is unspecified, worldwide or ambiguous.
 - Explain what rustup installs and which toolchain it runs on the rustup listing: what is in `~/.rustup` and `~/.cargo`, what `rustup self uninstall` removes, the order of `+toolchain`, `RUSTUP_TOOLCHAIN`, directory overrides and `rust-toolchain.toml`, and how to pin a toolchain in CI without relying on auto-install. Correct the listing's license: rustup is MIT OR Apache-2.0, not Apache-2.0 only.
 
 ## 2026-12-11

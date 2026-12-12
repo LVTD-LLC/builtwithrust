@@ -177,7 +177,20 @@ fn referral_url(raw: &str) -> String {
 fn schema(value: serde_json::Value) -> Markup {
     html! {script type="application/ld+json" { (maud::PreEscaped(value.to_string().replace('<',"\\u003c"))) } }
 }
-pub fn show(j: &Job, related: &[Job], base: &str, sponsorship: bool) -> Markup {
+// A remote label or a preferred time zone is not a country restriction.
+// Only accept a whole country name, never a substring of free-form eligibility.
+fn applicant_country(region: &str) -> Option<&'static str> {
+    let lower = region.trim().to_ascii_lowercase();
+    let name = lower.strip_prefix("remote, ").unwrap_or(&lower);
+    let name = name.strip_suffix(" (remote)").unwrap_or(name).trim();
+    match name {
+        "us" | "usa" | "united states" => Some("United States"),
+        "uk" | "gb" | "united kingdom" => Some("United Kingdom"),
+        _ => isocountry::CountryCode::iter().map(|c| c.name()).find(|n| n.eq_ignore_ascii_case(name)),
+    }
+}
+
+fn job_schema(j: &Job, base: &str) -> Markup {
     use serde_json::json;
     let mut posting = json!({"@context":"https://schema.org","@type":"JobPosting","title":j.title,"description":j.description,"datePosted":j.posted_at,"url":format!("{base}/jobs/{}",j.slug),"hiringOrganization":{"@type":"Organization","name":j.company}});
     if let Some(kind) = &j.employment_type {
@@ -203,22 +216,25 @@ pub fn show(j: &Job, related: &[Job], base: &str, sponsorship: bool) -> Markup {
     if let Some(end) = &j.expires_at {
         posting["validThrough"] = json!(end);
     }
-    if let Some(loc) =
-        if j.workplace == "remote" { j.eligible_region.as_ref().or(j.location.as_ref()) } else { j.location.as_ref() }
-    {
-        if j.workplace == "remote" {
-            posting["applicantLocationRequirements"] = json!({"@type":"Place","name":loc});
-        } else {
-            posting["jobLocation"] = json!({"@type":"Place","address":loc});
-        }
-    }
     if j.workplace == "remote" {
+        // Google requires a country for fully remote jobs. Keep the page but
+        // omit JobPosting if we cannot establish one without guessing.
+        let region = j.eligible_region.as_deref().or(j.location.as_deref());
+        let Some(country) = region.and_then(applicant_country) else {
+            return html! {};
+        };
+        posting["applicantLocationRequirements"] = json!({"@type":"Country","name":country});
         posting["jobLocationType"] = json!("TELECOMMUTE");
+    } else if let Some(loc) = &j.location {
+        posting["jobLocation"] = json!({"@type":"Place","address":loc});
     }
+    schema(posting)
+}
 
+pub fn show(j: &Job, related: &[Job], base: &str, sponsorship: bool) -> Markup {
     html! {
         section class="page" {
-            (schema(posting)) nav class="small muted" aria-label="Breadcrumb" { a href="/jobs" { "Jobs" } " / " (j.company) }
+            (job_schema(j, base)) nav class="small muted" aria-label="Breadcrumb" { a href="/jobs" { "Jobs" } " / " (j.company) }
             header class="project-head job-detail-head" { (logo(j))
                 div {
                     h1 { (j.title) }

@@ -1660,3 +1660,39 @@ async fn rustup_listing_explains_files_and_toolchain_order_and_is_scoped_cached_
     let modified = sitemap.split("/projects/rustup</loc><lastmod>").nth(1).unwrap().split('<').next().unwrap();
     assert!(modified >= "2026-12-12T00:00:00Z");
 }
+
+#[tokio::test]
+async fn remote_job_schema_requires_explicit_countries() {
+    let (_, app, _dir) = app().await;
+    for (location, region, expected) in [
+        ("United States (remote)", None, Some("United States")),
+        ("Remote", Some("Remote, United Kingdom"), Some("United Kingdom")),
+        ("Remote", Some("Canada"), Some("Canada")),
+        ("United States", Some("Worldwide (Berlin time zone overlap preferred)"), None),
+        ("Remote (US/EU time zones preferred)", None, None),
+        ("Remote", None, None),
+    ] {
+        let mut job = sample_job("remote-role");
+        job["workplace"] = json!("remote");
+        job["location"] = json!(location);
+        job["eligible_region"] = json!(region);
+        assert_eq!(send(&app, admin_json("POST", "/api/admin/jobs", job)).await.0, StatusCode::OK);
+        let (status, _, html) = send(&app, get("/jobs/remote-role")).await;
+        assert_eq!(status, StatusCode::OK);
+        if let Some(region) = region {
+            assert!(html.contains(region));
+        }
+        let posting = html
+            .split("<script type=\"application/ld+json\">")
+            .skip(1)
+            .map(|part| serde_json::from_str::<Value>(part.split_once("</script>").unwrap().0).unwrap())
+            .find(|schema| schema["@type"] == "JobPosting");
+        if let Some(country) = expected {
+            let posting = posting.unwrap();
+            assert_eq!(posting["jobLocationType"], "TELECOMMUTE");
+            assert_eq!(posting["applicantLocationRequirements"], json!({"@type":"Country", "name":country}));
+        } else {
+            assert!(posting.is_none());
+        }
+    }
+}
