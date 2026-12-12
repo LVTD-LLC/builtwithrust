@@ -181,6 +181,9 @@ pub fn show(
             @if p.slug == "winit" {
                 (super::winit_context::context())
             }
+            @if p.slug == "rustup" {
+                (super::rustup_context::context())
+            }
             @if p.slug == "fd" {
                 section class="task-guide prose" aria-labelledby="fd-content-search" {
                     h2 id="fd-content-search" { "Searching for text rather than a filename?" }

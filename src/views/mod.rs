@@ -24,6 +24,7 @@ pub mod regreet_context;
 pub mod ripgrep_guide;
 pub mod rustic_guide;
 pub mod rustpad_context;
+pub mod rustup_context;
 pub mod shadowsocks_context;
 pub mod tauri_context;
 pub mod terminal_guide;

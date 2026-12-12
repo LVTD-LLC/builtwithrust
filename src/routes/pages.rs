@@ -336,6 +336,11 @@ pub async fn project(
                 "Zed: the Rust code editor & its GPUI framework",
                 "Is Zed written in Rust? Yes: the editor, its GPUI framework and collab server. See what GPUI renders with and how Zed picks rust-analyzer for Rust projects.".to_string(),
             )
+        } else if p.slug == "rustup" {
+            (
+                "rustup, the Rust toolchain installer: ~/.rustup & overrides",
+                "rustup installs and switches Rust toolchains. What ~/.rustup and ~/.cargo hold, which toolchain wins (override, rust-toolchain.toml) and CI pinning.".to_string(),
+            )
         } else if p.slug == "winit" {
             (
                 "Winit Rust crate: 0.30 example & 0.31 beta",
