@@ -336,6 +336,11 @@ pub async fn project(
                 "Zed: the Rust code editor & its GPUI framework",
                 "Is Zed written in Rust? Yes: the editor, its GPUI framework and collab server. See what GPUI renders with and how Zed picks rust-analyzer for Rust projects.".to_string(),
             )
+        } else if p.slug == "neothesia" {
+            (
+                "Neothesia: free MIDI piano visualizer, downloads & MP4 export",
+                "Neothesia shows MIDI songs as falling notes on a piano. Which download to pick, how to get sound, and how to render an MP4 with neothesia-cli.".to_string(),
+            )
         } else if p.slug == "rustup" {
             (
                 "rustup, the Rust toolchain installer: ~/.rustup & overrides",
