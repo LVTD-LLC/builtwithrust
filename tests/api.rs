@@ -1696,3 +1696,33 @@ async fn remote_job_schema_requires_explicit_countries() {
         }
     }
 }
+
+#[tokio::test]
+async fn neothesia_listing_has_downloads_and_tested_video_export_and_is_scoped_cached_and_dated() {
+    let (_state, app, _dir) = app().await;
+    let mut neothesia = sample_project("neothesia");
+    neothesia["name"] = json!("Neothesia");
+    let (status, _, _) = send(&app, admin_json("POST", "/api/admin/projects", neothesia)).await;
+    assert_eq!(status, StatusCode::OK);
+    let (status, headers, body) = send(&app, get("/projects/neothesia")).await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(body.contains("<title>Neothesia: free MIDI piano visualizer, downloads &amp; MP4 export"));
+    assert!(body.contains("id=\"neothesia-downloads\""));
+    assert!(body.contains("id=\"neothesia-video\""));
+    assert!(body.contains("neothesia-cli song.mid song.mp4 --soundfont default.sf2"));
+    assert!(body.contains("libavutil.so.58"));
+    assert!(body.contains("data-ph-capture-attribute-bwr-action=\"release_visit\""));
+    assert!(body.contains("href=\"/projects/winit\""));
+    assert_eq!(body.matches("<h1").count(), 1);
+    let conditional = Request::get("/projects/neothesia")
+        .header(header::IF_NONE_MATCH, &headers[header::ETAG])
+        .body(Body::empty())
+        .unwrap();
+    assert_eq!(send(&app, conditional).await.0, StatusCode::NOT_MODIFIED);
+    send(&app, admin_json("POST", "/api/admin/projects", sample_project("unrelated"))).await;
+    let (_, _, body) = send(&app, get("/projects/unrelated")).await;
+    assert!(!body.contains("neothesia-downloads"));
+    let (_, _, sitemap) = send(&app, get("/sitemap.xml")).await;
+    let modified = sitemap.split("/projects/neothesia</loc><lastmod>").nth(1).unwrap().split('<').next().unwrap();
+    assert!(modified >= "2026-12-13T00:00:00Z");
+}

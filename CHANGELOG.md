@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-13
+
+- Add download and video-export help to the Neothesia listing: which v0.5.1 download to use (Flathub, AUR or the GitHub release), where to put the SoundFont so the built-in synth makes a sound, and a tested `neothesia-cli` command for rendering a MIDI file to MP4, including the silent-audio, FFmpeg 6 library and AV1 details we saw with v0.5.1 on Linux.
+
 ## 2026-12-12
 
 - Fix remote job structured data: publish explicit countries as Country and omit JobPosting when eligibility is unspecified, worldwide or ambiguous.

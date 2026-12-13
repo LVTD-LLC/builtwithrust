@@ -12,6 +12,7 @@ pub mod git_guide;
 pub mod guides;
 pub mod hurl_guide;
 pub mod jobs;
+pub mod neothesia_context;
 pub mod niri_context;
 pub mod pages;
 pub mod polars_csv_guide;
