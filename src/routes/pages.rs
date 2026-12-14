@@ -341,6 +341,11 @@ pub async fn project(
                 "Neothesia: free MIDI piano visualizer, downloads & MP4 export",
                 "Neothesia shows MIDI songs as falling notes on a piano. Which download to pick, how to get sound, and how to render an MP4 with neothesia-cli.".to_string(),
             )
+        } else if p.slug == "typst" {
+            (
+                "Typst in Rust: the compiler, self-hosting & the typst crate",
+                "Is Typst written in Rust? The open-source compiler is. What you can self-host, and a tested example that turns a Typst template into a PDF from Rust.".to_string(),
+            )
         } else if p.slug == "rustup" {
             (
                 "rustup, the Rust toolchain installer: ~/.rustup & overrides",

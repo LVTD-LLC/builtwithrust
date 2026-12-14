@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-14
+
+- Explain on the Typst listing which parts of Typst are written in Rust and open source, what can be self-hosted, and how to turn a Typst template into a PDF from Rust, with a command-line example and a compiled `typst` 0.15.1 crate example. Correct the listing's stack: `axum` is not used by the open-source compiler; `krilla` writes its PDFs.
+
 ## 2026-12-13
 
 - Add download and video-export help to the Neothesia listing: which v0.5.1 download to use (Flathub, AUR or the GitHub release), where to put the SoundFont so the built-in synth makes a sound, and a tested `neothesia-cli` command for rendering a MIDI file to MP4, including the silent-audio, FFmpeg 6 library and AV1 details we saw with v0.5.1 on Linux.

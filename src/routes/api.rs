@@ -319,6 +319,8 @@ pub async fn sitemap(State(state): State<SharedState>, headers: HeaderMap) -> Re
             updated.max("2026-12-12T00:00:00Z".to_string())
         } else if slug == "neothesia" {
             updated.max("2026-12-13T00:00:00Z".to_string())
+        } else if slug == "typst" {
+            updated.max("2026-12-14T00:00:00Z".to_string())
         } else if slug == "winit" {
             updated.max("2026-12-11T00:00:00Z".to_string())
         } else if slug == "rqbit" {
