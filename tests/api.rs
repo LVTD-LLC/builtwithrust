@@ -1726,3 +1726,33 @@ async fn neothesia_listing_has_downloads_and_tested_video_export_and_is_scoped_c
     let modified = sitemap.split("/projects/neothesia</loc><lastmod>").nth(1).unwrap().split('<').next().unwrap();
     assert!(modified >= "2026-12-13T00:00:00Z");
 }
+
+#[tokio::test]
+async fn typst_listing_explains_rust_scope_and_tested_pdf_generation_and_is_scoped_cached_and_dated() {
+    let (_state, app, _dir) = app().await;
+    let mut typst = sample_project("typst");
+    typst["name"] = json!("Typst");
+    let (status, _, _) = send(&app, admin_json("POST", "/api/admin/projects", typst)).await;
+    assert_eq!(status, StatusCode::OK);
+    let (status, headers, body) = send(&app, get("/projects/typst")).await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(body.contains("<title>Typst in Rust: the compiler, self-hosting &amp; the typst crate"));
+    assert!(body.contains("id=\"typst-rust\""));
+    assert!(body.contains("id=\"typst-generate\""));
+    assert!(body.contains("impl World for Invoice"));
+    assert!(body.contains("typst compile --input customer=&quot;Ferris GmbH&quot;"));
+    assert!(body.contains("data-ph-capture-attribute-bwr-action=\"release_visit\""));
+    assert!(body.contains("href=\"https://typst.app/pricing/\""));
+    assert_eq!(body.matches("<h1").count(), 1);
+    let conditional = Request::get("/projects/typst")
+        .header(header::IF_NONE_MATCH, &headers[header::ETAG])
+        .body(Body::empty())
+        .unwrap();
+    assert_eq!(send(&app, conditional).await.0, StatusCode::NOT_MODIFIED);
+    send(&app, admin_json("POST", "/api/admin/projects", sample_project("unrelated"))).await;
+    let (_, _, body) = send(&app, get("/projects/unrelated")).await;
+    assert!(!body.contains("typst-generate"));
+    let (_, _, sitemap) = send(&app, get("/sitemap.xml")).await;
+    let modified = sitemap.split("/projects/typst</loc><lastmod>").nth(1).unwrap().split('<').next().unwrap();
+    assert!(modified >= "2026-12-14T00:00:00Z");
+}
