@@ -289,6 +289,10 @@ pub fn home(d: HomeData<'_>) -> Markup {
                     "Trying a Rust-powered backup tool? "
                     a href="/guides/rustic-backup-restore" { "Verify restored files with a disposable rustic backup exercise →" }
                 }
+                p {
+                    "Self-hosting Vaultwarden? "
+                    a href="/guides/vaultwarden-backup-restore" { "Back up its SQLite database, attachments and keys, then check the restore →" }
+                }
             }
         }
 

@@ -265,7 +265,10 @@ pub async fn sitemap(State(state): State<SharedState>, headers: HeaderMap) -> Re
     for p in ["/", "/categories", "/jobs", "/submit"] {
         xml.push_str(&format!("<url><loc>{base}{p}</loc></url>"));
     }
-    xml.push_str(&format!("<url><loc>{base}/guides</loc><lastmod>2026-12-08</lastmod></url>"));
+    xml.push_str(&format!("<url><loc>{base}/guides</loc><lastmod>2026-12-15</lastmod></url>"));
+    xml.push_str(&format!(
+        "<url><loc>{base}/guides/vaultwarden-backup-restore</loc><lastmod>2026-12-15</lastmod></url>"
+    ));
     xml.push_str(&format!(
         "<url><loc>{base}/guides/fclones-duplicate-cleanup</loc><lastmod>2026-12-08</lastmod></url>"
     ));

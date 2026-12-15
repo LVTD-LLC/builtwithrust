@@ -122,6 +122,19 @@ pub async fn polars_csv_guide(State(state): State<SharedState>, headers: HeaderM
     .await
 }
 
+pub async fn vaultwarden_guide(State(state): State<SharedState>, headers: HeaderMap) -> Result<Response, AppError> {
+    cached_html(&state, &headers, "/guides/vaultwarden-backup-restore".into(), || async {
+        Ok(page(
+            &state,
+            "Vaultwarden backup and restore: what to copy",
+            "Copying db.sqlite3 alone lost every item in our Vaultwarden 1.37.5 test. Back up the database, attachments and rsa_key.pem, then check the restore.",
+            "/guides/vaultwarden-backup-restore",
+            crate::views::vaultwarden_guide::body(&state.cfg.site_url),
+        ))
+    })
+    .await
+}
+
 pub async fn fclones_guide(State(state): State<SharedState>, headers: HeaderMap) -> Result<Response, AppError> {
     cached_html(&state, &headers, "/guides/fclones-duplicate-cleanup".into(), || async {
         Ok(page(

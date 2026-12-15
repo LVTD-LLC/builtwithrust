@@ -290,6 +290,9 @@ pub fn show(
             @if p.slug == "uv" {
                 p { a href="/guides/uv-lock-check-vs-sync" { "When to use uv lock --check, sync --locked or sync --frozen" } }
             }
+            @if p.slug == "vaultwarden" {
+                p { a href="/guides/vaultwarden-backup-restore" { "What a Vaultwarden backup must include, and how to check a restore before you need it" } }
+            }
             @if p.slug == "fclones" {
                 p { a href="/guides/fclones-duplicate-cleanup" { "Choose which duplicate fclones keeps before you remove anything" } }
             }

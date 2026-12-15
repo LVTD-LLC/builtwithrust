@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-15
+
+- Publish a guide to Vaultwarden backup and restore: what to copy (a consistent SQLite copy, attachments, `rsa_key.pem`), why copying `db.sqlite3` alone lost every item in our test, what the built-in `vaultwarden backup` command covers, a restore-check script, and what a leftover WAL file does to a restored database. Linked from the guides list, the homepage, the Vaultwarden listing and the rustic restore guide.
+
 ## 2026-12-14
 
 - Explain on the Typst listing which parts of Typst are written in Rust and open source, what can be self-hosted, and how to turn a Typst template into a PDF from Rust, with a command-line example and a compiled `typst` 0.15.1 crate example. Correct the listing's stack: `axum` is not used by the open-source compiler; `krilla` writes its PDFs.
