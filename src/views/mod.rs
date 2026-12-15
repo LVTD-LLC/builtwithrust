@@ -15,6 +15,7 @@ pub mod jobs;
 pub mod neothesia_context;
 pub mod niri_context;
 pub mod pages;
+pub mod pingora_context;
 pub mod polars_csv_guide;
 pub mod presentation_guide;
 pub mod project;

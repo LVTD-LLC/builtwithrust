@@ -184,6 +184,9 @@ pub fn show(
             @if p.slug == "rustup" {
                 (super::rustup_context::context())
             }
+            @if p.slug == "pingora" {
+                (super::pingora_context::context())
+            }
             @if p.slug == "neothesia" {
                 (super::neothesia_context::context())
             }
