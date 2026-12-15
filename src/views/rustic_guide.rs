@@ -124,7 +124,8 @@ pub fn body(site_url: &str) -> Markup {
             section aria-labelledby="adopt" {
                 h2 id="adopt" { "5. Turn the exercise into an acceptance decision" }
                 p { "Use the exercise to choose checks, not to adopt a complete backup policy. Write down the snapshot-selection rule, the expected files, the independent content comparison and the next application-level check. "
-                    "For a static document, opening the recovered file may be a relevant extra check. For a database, file hashes alone do not establish a consistent, usable database restore; follow that application's backup and recovery procedure." }
+                    "For a static document, opening the recovered file may be a relevant extra check. For a database, file hashes alone do not establish a consistent, usable database restore; follow that application's backup and recovery procedure. "
+                    "For example, the " a href="/guides/vaultwarden-backup-restore" { "Vaultwarden backup and restore guide" } " shows an SQLite database copied without its WAL file that opened cleanly but held no data." }
                 p { "Repository validation is another layer. The script also runs " code { "check --read-data" } ". The "
                     a href="https://rustic.cli.rs/docs/commands/misc/check.html" { "official integrity-check documentation" }
                     " distinguishes a structural repository check from reading pack data. That repository-side check does not compare a reused destination's current files or prove that an application starts correctly. Keep those results separate." }

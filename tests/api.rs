@@ -1122,12 +1122,19 @@ async fn standalone_guides_are_discoverable_canonical_and_cached_without_filter_
         "fd",
         "uv",
         "fclones",
+        "vaultwarden",
         "unrelated-tool",
     ] {
         let (status, _, _) = send(&app, admin_json("POST", "/api/admin/projects", sample_project(slug))).await;
         assert_eq!(status, StatusCode::OK);
     }
     for (path, headline, published, projects) in [
+        (
+            "/guides/vaultwarden-backup-restore",
+            "Vaultwarden backup and restore: what to copy",
+            "2026-12-15",
+            vec!["vaultwarden"],
+        ),
         (
             "/guides/fclones-duplicate-cleanup",
             "fclones: control which duplicate survives",
@@ -1218,6 +1225,7 @@ async fn standalone_guides_are_discoverable_canonical_and_cached_without_filter_
             matches!(
                 path,
                 "/guides/rustic-backup-restore"
+                    | "/guides/vaultwarden-backup-restore"
                     | "/guides/polars-csv-schema-inference"
                     | "/guides/dufs-vs-miniserve"
                     | "/guides/pueue-task-queue"
@@ -1231,7 +1239,7 @@ async fn standalone_guides_are_discoverable_canonical_and_cached_without_filter_
     assert_eq!(status, StatusCode::OK);
     assert!(body.contains("rel=\"canonical\" href=\"http://test.local/guides\""));
     assert!(body.contains("\"@type\":\"CollectionPage\""));
-    assert!(body.contains("\"dateModified\":\"2026-12-08\""));
+    assert!(body.contains("\"dateModified\":\"2026-12-15\""));
     assert_eq!(body.matches("<h1>").count(), 1);
     assert!(state.cache.get("/guides").is_some());
     let conditional =
