@@ -2,6 +2,7 @@
 
 ## 2026-12-15
 
+- Explain on the Pingora listing that Pingora is a Rust library rather than an installable proxy, and add a load balancer tested on pingora 0.9.1, with the problems we hit: CMake is needed even without TLS, a backend that is down keeps getting traffic until a health check is added, nothing is logged without a logger, HTTPS upstreams return 502 when no TLS feature is enabled, and SIGTERM waits 300 seconds by default. Correct Pingora's catalog stack from hyper (a dev-dependency only) to h2.
 - Publish a guide to Vaultwarden backup and restore: what to copy (a consistent SQLite copy, attachments, `rsa_key.pem`), why copying `db.sqlite3` alone lost every item in our test, what the built-in `vaultwarden backup` command covers, a restore-check script, and what a leftover WAL file does to a restored database. Linked from the guides list, the homepage, the Vaultwarden listing and the rustic restore guide.
 
 ## 2026-12-14

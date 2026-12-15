@@ -349,6 +349,11 @@ pub async fn project(
                 "Zed: the Rust code editor & its GPUI framework",
                 "Is Zed written in Rust? Yes: the editor, its GPUI framework and collab server. See what GPUI renders with and how Zed picks rust-analyzer for Rust projects.".to_string(),
             )
+        } else if p.slug == "pingora" {
+            (
+                "Pingora: Cloudflare's Rust proxy library & a tested load balancer",
+                "Pingora is a Rust library, not a ready-made proxy. A load balancer tested on 0.9.1, plus the CMake, TLS, logging and 300-second SIGTERM gotchas we hit.".to_string(),
+            )
         } else if p.slug == "neothesia" {
             (
                 "Neothesia: free MIDI piano visualizer, downloads & MP4 export",

@@ -1764,3 +1764,39 @@ async fn typst_listing_explains_rust_scope_and_tested_pdf_generation_and_is_scop
     let modified = sitemap.split("/projects/typst</loc><lastmod>").nth(1).unwrap().split('<').next().unwrap();
     assert!(modified >= "2026-12-14T00:00:00Z");
 }
+
+#[tokio::test]
+async fn pingora_listing_has_tested_load_balancer_and_gotchas_and_is_scoped_cached_and_dated() {
+    let (_state, app, _dir) = app().await;
+    let mut pingora = sample_project("pingora");
+    pingora["name"] = json!("Pingora");
+    let (status, _, _) = send(&app, admin_json("POST", "/api/admin/projects", pingora)).await;
+    assert_eq!(status, StatusCode::OK);
+    let (status, headers, body) = send(&app, get("/projects/pingora")).await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(
+        body.contains("<title>Pingora: Cloudflare&#39;s Rust proxy library &amp; a tested load balancer")
+            || body.contains("<title>Pingora: Cloudflare's Rust proxy library &amp; a tested load balancer")
+    );
+    assert!(body.contains("id=\"pingora-rust\""));
+    assert!(body.contains("id=\"pingora-example\""));
+    assert!(body.contains("id=\"pingora-gotchas\""));
+    assert!(body.contains("impl ProxyHttp for LB"));
+    assert!(body.contains("upstreams.set_health_check(TcpHealthCheck::new());"));
+    assert!(body.contains("is `cmake` not installed?"));
+    assert!(body.contains("grace_period_seconds: 3"));
+    assert!(body.contains("data-ph-capture-attribute-bwr-action=\"package_visit\""));
+    assert!(body.contains("href=\"/categories/infrastructure\""));
+    assert_eq!(body.matches("<h1").count(), 1);
+    let conditional = Request::get("/projects/pingora")
+        .header(header::IF_NONE_MATCH, &headers[header::ETAG])
+        .body(Body::empty())
+        .unwrap();
+    assert_eq!(send(&app, conditional).await.0, StatusCode::NOT_MODIFIED);
+    send(&app, admin_json("POST", "/api/admin/projects", sample_project("unrelated"))).await;
+    let (_, _, body) = send(&app, get("/projects/unrelated")).await;
+    assert!(!body.contains("pingora-gotchas"));
+    let (_, _, sitemap) = send(&app, get("/sitemap.xml")).await;
+    let modified = sitemap.split("/projects/pingora</loc><lastmod>").nth(1).unwrap().split('<').next().unwrap();
+    assert!(modified >= "2026-12-15T00:00:00Z");
+}
