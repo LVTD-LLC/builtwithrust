@@ -2,6 +2,7 @@
 
 ## 2026-12-16
 
+- Add a tested section to the Dust listing: install it as `du-dust` (the `dust` crate is an unrelated library), why its sizes differ from `ls` (blocks, sparse files, hard links, checked against `du`), how `-X` actually matches paths in 1.2.8, the most useful flags, and config keys that are silently ignored. New title and description; links to the disk usage comparison, dua and the terminal tools guide.
 - Route production browser analytics through e.builtwithrust.com while keeping server events direct.
 
 ## 2026-12-15
