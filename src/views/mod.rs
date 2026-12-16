@@ -113,7 +113,7 @@ pub fn layout(state: &AppState, page: Page<'_>) -> Markup {
                 // Apply the saved theme before first paint to avoid a flash.
                 script { (PreEscaped(THEME_BOOT)) }
                 @if let Some(ph) = state.posthog.config() {
-                    script { (PreEscaped(posthog_snippet(&ph.key, &ph.host))) }
+                    script { (PreEscaped(posthog_snippet(&ph.key, &ph.host, &state.cfg.site_url))) }
                 }
             }
             body {
@@ -175,10 +175,26 @@ const THEME_BOOT: &str = r#"(function(){try{var t=localStorage.getItem('theme');
 
 const THEME_TOGGLE: &str = r#"document.getElementById('theme-toggle').addEventListener('click',function(){var d=document.documentElement.dataset.theme==='dark';document.documentElement.dataset.theme=d?'light':'dark';try{localStorage.setItem('theme',d?'light':'dark')}catch(e){}});"#;
 
-fn posthog_snippet(key: &str, host: &str) -> String {
+#[test]
+fn proxy_only_production_us_browser_traffic() {
+    let us = "https://us.i.posthog.com";
+    let site = "https://builtwithrust.com";
+    let snippet = posthog_snippet("test", us, site);
+    assert!(snippet.contains("api_host:'https://e.builtwithrust.com',ui_host:'https://us.posthog.com'"));
+    assert!(posthog_snippet("test", us, "http://localhost").contains("api_host:'https://us.i.posthog.com'"));
+    assert!(!posthog_snippet("test", "https://eu.i.posthog.com", site).contains("e.builtwithrust.com"));
+}
+
+fn posthog_snippet(key: &str, host: &str, site: &str) -> String {
+    let (host, ui) = if site == "https://builtwithrust.com" && host.trim_end_matches('/') == "https://us.i.posthog.com"
+    {
+        ("https://e.builtwithrust.com", "ui_host:'https://us.posthog.com',")
+    } else {
+        (host, "")
+    };
     format!(
         r#"!function(t,e){{var o,n,p,r;e.__SV||(window.posthog=e,e._i=[],e.init=function(i,s,a){{function g(t,e){{var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){{t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}}}(p=t.createElement("script")).type="text/javascript",p.crossOrigin="anonymous",p.async=!0,p.src=s.api_host.replace(".i.posthog.com","-assets.i.posthog.com")+"/static/array.js",(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r);var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],u.toString=function(t){{var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e}},u.people.toString=function(){{return u.toString(1)+".people (stub)"}},o="init capture register register_once register_for_session unregister unregister_for_session getFeatureFlag getFeatureFlagPayload isFeatureEnabled reloadFeatureFlags updateEarlyAccessFeatureEnrollment getEarlyAccessFeatures on onFeatureFlags onSessionId getSurveys getActiveMatchingSurveys renderSurvey canRenderSurvey identify setPersonProperties group resetGroups setPersonPropertiesForFlags resetPersonPropertiesForFlags setGroupPropertiesForFlags resetGroupPropertiesForFlags reset get_distinct_id getGroups get_session_id get_session_replay_url alias set_config startSessionRecording stopSessionRecording sessionRecordingStarted captureException loadToolbar get_property getSessionProperty createPersonProfile opt_in_capturing opt_out_capturing has_opted_in_capturing has_opted_out_capturing clear_opt_in_out_capturing debug getPageViewId captureTraceFeedback captureTraceMetric".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])}},e.__SV=1)}}(document,window.posthog||[]);
-posthog.init('{key}',{{api_host:'{host}',defaults:'2025-05-24',person_profiles:'identified_only'}});"#
+posthog.init('{key}',{{api_host:'{host}',{ui}defaults:'2025-05-24',person_profiles:'identified_only'}});"#
     )
 }
 
