@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-16
+
+- Route production browser analytics through e.builtwithrust.com while keeping server events direct.
+
 ## 2026-12-15
 
 - Explain on the Pingora listing that Pingora is a Rust library rather than an installable proxy, and add a load balancer tested on pingora 0.9.1, with the problems we hit: CMake is needed even without TLS, a backend that is down keeps getting traffic until a health check is added, nothing is logged without a logger, HTTPS upstreams return 502 when no TLS feature is enabled, and SIGTERM waits 300 seconds by default. Correct Pingora's catalog stack from hyper (a dev-dependency only) to h2.
