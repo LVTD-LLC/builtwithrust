@@ -1800,3 +1800,39 @@ async fn pingora_listing_has_tested_load_balancer_and_gotchas_and_is_scoped_cach
     let modified = sitemap.split("/projects/pingora</loc><lastmod>").nth(1).unwrap().split('<').next().unwrap();
     assert!(modified >= "2026-12-15T00:00:00Z");
 }
+
+#[tokio::test]
+async fn dust_listing_has_tested_install_sizes_and_exclude_sections_and_is_scoped_cached_and_dated() {
+    let (_state, app, _dir) = app().await;
+    let mut dust = sample_project("dust");
+    dust["name"] = json!("Dust");
+    let (status, _, _) = send(&app, admin_json("POST", "/api/admin/projects", dust)).await;
+    assert_eq!(status, StatusCode::OK);
+    let (status, headers, body) = send(&app, get("/projects/dust")).await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(body.contains("<title>Dust, the Rust du alternative: install, sizes &amp; -X"));
+    assert!(body.contains("id=\"dust-rust\""));
+    assert!(body.contains("id=\"dust-install\""));
+    assert!(body.contains("id=\"dust-sizes\""));
+    assert!(body.contains("id=\"dust-exclude\""));
+    assert!(body.contains("id=\"dust-flags\""));
+    assert!(body.contains("because it has no binaries"));
+    assert!(body.contains("ln assets/logo.png assets/logo-copy.png"));
+    assert!(body.contains("dust -X myapp/target myapp"));
+    assert!(body.contains("display-apparent-size=true"));
+    assert!(body.contains("data-ph-capture-attribute-bwr-action=\"package_visit\""));
+    assert!(body.contains("href=\"/categories/productivity#disk-usage-workflows\""));
+    assert!(body.contains("href=\"/projects/dua-cli\""));
+    assert_eq!(body.matches("<h1").count(), 1);
+    let conditional = Request::get("/projects/dust")
+        .header(header::IF_NONE_MATCH, &headers[header::ETAG])
+        .body(Body::empty())
+        .unwrap();
+    assert_eq!(send(&app, conditional).await.0, StatusCode::NOT_MODIFIED);
+    send(&app, admin_json("POST", "/api/admin/projects", sample_project("unrelated"))).await;
+    let (_, _, body) = send(&app, get("/projects/unrelated")).await;
+    assert!(!body.contains("dust-exclude"));
+    let (_, _, sitemap) = send(&app, get("/sitemap.xml")).await;
+    let modified = sitemap.split("/projects/dust</loc><lastmod>").nth(1).unwrap().split('<').next().unwrap();
+    assert!(modified >= "2026-12-16T00:00:00Z");
+}

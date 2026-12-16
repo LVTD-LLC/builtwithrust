@@ -354,6 +354,11 @@ pub async fn project(
                 "Pingora: Cloudflare's Rust proxy library & a tested load balancer",
                 "Pingora is a Rust library, not a ready-made proxy. A load balancer tested on 0.9.1, plus the CMake, TLS, logging and 300-second SIGTERM gotchas we hit.".to_string(),
             )
+        } else if p.slug == "dust" {
+            (
+                "Dust, the Rust du alternative: install, sizes & -X",
+                "Dust (du + Rust) shows what fills your disk as a tree. Install it as du-dust, why its sizes differ from ls, and how -X really matches paths. Tested on 1.2.8.".to_string(),
+            )
         } else if p.slug == "neothesia" {
             (
                 "Neothesia: free MIDI piano visualizer, downloads & MP4 export",
