@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-17
+
+- Answer "Is Discord written in Rust?" on the Discord listing: Discord Phoenix, the Rust rewrite of its desktop and mobile apps, reached Nitro Early Access on December 10, 2026 (GPUI on desktop, not Tauri); a dated, sourced timeline of where Discord already used Rust (Elixir NIF 2019, Read States 2020, message data services 2023); and what is not Rust. New title and description.
+
 ## 2026-12-16
 
 - Add a tested section to the Dust listing: install it as `du-dust` (the `dust` crate is an unrelated library), why its sizes differ from `ls` (blocks, sparse files, hard links, checked against `du`), how `-X` actually matches paths in 1.2.8, the most useful flags, and config keys that are silently ignored. New title and description; links to the disk usage comparison, dua and the terminal tools guide.

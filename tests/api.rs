@@ -1836,3 +1836,36 @@ async fn dust_listing_has_tested_install_sizes_and_exclude_sections_and_is_scope
     let modified = sitemap.split("/projects/dust</loc><lastmod>").nth(1).unwrap().split('<').next().unwrap();
     assert!(modified >= "2026-12-16T00:00:00Z");
 }
+
+#[tokio::test]
+async fn discord_listing_explains_phoenix_and_dated_rust_use_and_is_scoped_cached_and_dated() {
+    let (_state, app, _dir) = app().await;
+    let mut discord = sample_project("discord");
+    discord["name"] = json!("Discord");
+    let (status, _, _) = send(&app, admin_json("POST", "/api/admin/projects", discord)).await;
+    assert_eq!(status, StatusCode::OK);
+    let (status, headers, body) = send(&app, get("/projects/discord")).await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(body.contains("<title>Is Discord written in Rust? Phoenix &amp; where Discord uses Rust"));
+    assert!(body.contains("id=\"discord-rust\""));
+    assert!(body.contains("id=\"discord-phoenix\""));
+    assert!(body.contains("id=\"discord-rust-timeline\""));
+    assert!(body.contains("id=\"discord-not-rust\""));
+    assert!(body.contains("datetime=\"2026-12-10\""));
+    assert!(body.contains("discord-patch-notes-december-14-2026"));
+    assert!(body.contains("why-discord-is-switching-from-go-to-rust"));
+    assert!(body.contains("href=\"/projects/zed\""));
+    assert!(body.contains("href=\"/projects/tauri\""));
+    assert_eq!(body.matches("<h1").count(), 1);
+    let conditional = Request::get("/projects/discord")
+        .header(header::IF_NONE_MATCH, &headers[header::ETAG])
+        .body(Body::empty())
+        .unwrap();
+    assert_eq!(send(&app, conditional).await.0, StatusCode::NOT_MODIFIED);
+    send(&app, admin_json("POST", "/api/admin/projects", sample_project("unrelated"))).await;
+    let (_, _, body) = send(&app, get("/projects/unrelated")).await;
+    assert!(!body.contains("discord-phoenix"));
+    let (_, _, sitemap) = send(&app, get("/sitemap.xml")).await;
+    let modified = sitemap.split("/projects/discord</loc><lastmod>").nth(1).unwrap().split('<').next().unwrap();
+    assert!(modified >= "2026-12-17T00:00:00Z");
+}

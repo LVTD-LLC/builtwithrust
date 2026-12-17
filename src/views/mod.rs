@@ -3,6 +3,7 @@
 mod bottom_context;
 pub mod developer_guide;
 pub mod difftastic_guide;
+pub mod discord_context;
 pub mod disk_guide;
 pub mod document_guide;
 pub mod dust_context;
