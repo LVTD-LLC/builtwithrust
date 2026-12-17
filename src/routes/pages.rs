@@ -354,6 +354,11 @@ pub async fn project(
                 "Pingora: Cloudflare's Rust proxy library & a tested load balancer",
                 "Pingora is a Rust library, not a ready-made proxy. A load balancer tested on 0.9.1, plus the CMake, TLS, logging and 300-second SIGTERM gotchas we hit.".to_string(),
             )
+        } else if p.slug == "discord" {
+            (
+                "Is Discord written in Rust? Phoenix & where Discord uses Rust",
+                "Partly. Discord Phoenix, a Rust rewrite of the apps, reached Nitro early access on Dec 10, 2026. Where Discord already ran Rust since 2019, with sources.".to_string(),
+            )
         } else if p.slug == "dust" {
             (
                 "Dust, the Rust du alternative: install, sizes & -X",
