@@ -7,7 +7,7 @@ pub fn show(
     related: &[Project],
     site_url: &str,
     payments_enabled: bool,
-    newsletter_enabled: bool,
+    newsletter: Option<&crate::config::NewsletterConfig>,
     twitter: Option<&str>,
 ) -> Markup {
     let stack = p.stack_list();
@@ -363,8 +363,8 @@ pub fn show(
                     a href="/guides/hurl-http-tests" { "Check status, headers and JSON, then prove the test catches a broken response →" }
                 }
             }
-            @if newsletter_enabled {
-                (super::pages::newsletter_form(None, ""))
+            @if let Some(newsletter) = newsletter {
+                (super::pages::newsletter_form(newsletter, None, ""))
             }
             @if !related.is_empty() {
                 section class="related" {

@@ -20,6 +20,27 @@ pub struct Config {
 pub struct NewsletterConfig {
     pub url: String,
     pub list_uuid: String,
+    /// Cloudflare Turnstile. When set, every signup must carry a valid token.
+    pub turnstile: Option<TurnstileConfig>,
+}
+
+#[derive(Clone, Debug)]
+pub struct TurnstileConfig {
+    pub site_key: String,
+    pub secret_key: String,
+    pub verify_url: String,
+}
+
+impl TurnstileConfig {
+    pub const VERIFY_URL: &'static str = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
+
+    fn from_env() -> Option<Self> {
+        Some(Self {
+            site_key: opt("TURNSTILE_SITE_KEY")?,
+            secret_key: opt("TURNSTILE_SECRET_KEY")?,
+            verify_url: opt("TURNSTILE_VERIFY_URL").unwrap_or_else(|| Self::VERIFY_URL.into()),
+        })
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -61,9 +82,13 @@ impl Config {
             admin_token: opt("ADMIN_TOKEN"),
             sentry_dsn: opt("SENTRY_DSN"),
             sentry_environment: opt("SENTRY_ENVIRONMENT").unwrap_or_else(|| "development".into()),
-            newsletter: opt("NEWSLETTER_LISTMONK_URL")
-                .zip(opt("NEWSLETTER_LIST_UUID"))
-                .map(|(url, list_uuid)| NewsletterConfig { url: url.trim_end_matches('/').into(), list_uuid }),
+            newsletter: opt("NEWSLETTER_LISTMONK_URL").zip(opt("NEWSLETTER_LIST_UUID")).map(|(url, list_uuid)| {
+                NewsletterConfig {
+                    url: url.trim_end_matches('/').into(),
+                    list_uuid,
+                    turnstile: TurnstileConfig::from_env(),
+                }
+            }),
             posthog,
             stripe,
             feature_days: 7,
