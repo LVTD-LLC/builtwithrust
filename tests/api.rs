@@ -1869,3 +1869,25 @@ async fn discord_listing_explains_phoenix_and_dated_rust_use_and_is_scoped_cache
     let modified = sitemap.split("/projects/discord</loc><lastmod>").nth(1).unwrap().split('<').next().unwrap();
     assert!(modified >= "2026-12-17T00:00:00Z");
 }
+
+#[tokio::test]
+async fn category_directory_matches_sitemap_and_main_navigation() {
+    let (_, app, _dir) = app().await;
+    let (_, _, home) = send(&app, get("/")).await;
+    let nav = home.split_once("Main navigation").unwrap().1.split_once("</nav>").unwrap().0;
+    assert!(nav.contains(r#"href="/categories">Categories</a>"#));
+    for slug in ["games", "music-and-audio"] {
+        let mut project = sample_project(slug);
+        project["category"] = json!(slug);
+        assert_eq!(send(&app, admin_json("POST", "/api/admin/projects", project)).await.0, StatusCode::OK);
+    }
+    let (_, _, index) = send(&app, get("/categories")).await;
+    let (_, _, sitemap) = send(&app, get("/sitemap.xml")).await;
+    assert_eq!(sitemap.matches("<loc>http://test.local/categories</loc>").count(), 1);
+    for slug in ["games", "music-and-audio"] {
+        let path = format!("/categories/{slug}");
+        assert!(index.contains(&format!(r#"href="{path}""#)));
+        assert_eq!(sitemap.matches(&format!("<loc>http://test.local{path}</loc>")).count(), 1);
+        assert_eq!(send(&app, get(&path)).await.0, StatusCode::OK);
+    }
+}

@@ -546,16 +546,48 @@ fn facet_select(name: &str, label: &str, all: &str, values: &[String], selected:
     }
 }
 
+fn category_icon(slug: &str) -> Markup {
+    let path = match slug {
+        "communication" => "M3 4h18v13H9l-6 4z M7 9h10M7 12h6",
+        "data-and-ai" => "M4 20V10m8 10V4m8 16v-7",
+        "databases-search" => "M3 6a9 3 0 1 0 18 0a9 3 0 1 0-18 0v12a9 3 0 0 0 18 0V6M3 12a9 3 0 0 0 18 0",
+        "design" => "M3 21l2-7L17 2l5 5L10 19z M14 5l5 5M5 14l5 5",
+        "developer-tools" => "M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18",
+        "frameworks" => "M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5",
+        "games" => "M7 6h10q3 0 4 6t-2 7l-4-4H9l-4 4q-3-1-2-7t4-6M6 11h4m-2-2v4m7-1h.1m2-2h.1",
+        "infrastructure" => "M3 3h18v7H3zM3 14h18v7H3zM7 6.5h1M7 17.5h1",
+        "music-and-audio" => "M3 10v4m4-8v12m5-16v20m5-15v10m4-7v4",
+        "productivity" => "M20 12v8H4V4h11M9 10l4 4 9-10",
+        "runtimes" => "M3 4h18v16H3zM7 9l3 3-3 3m6 0h4",
+        "security" => "M12 2l9 4v5q0 7-9 11Q3 18 3 11V6zM8 11l3 3 5-5",
+        "video" => "M2 5h13v14H2zM15 10l7-4v12l-7-4z",
+        "websites" => "M2 4h20v16H2zM2 9h20M6 6.5h.1m3 0h.1",
+        _ => return super::folder_icon(),
+    };
+    html! {
+        svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+            stroke-linejoin="round" stroke-linecap="round" aria-hidden="true" { path d=(path); }
+    }
+}
+
 pub fn categories(cats: &[CategoryCount]) -> Markup {
     html! {
         section class="page" {
             h1 { "Categories" }
-            p class="lede" { "Browse Rust-built projects by what they do." }
-            div class="grid" {
-                @for c in cats {
-                    a class="card card-compact" href={ "/categories/" (c.slug) } {
-                        h3 { (c.name) }
-                        p class="muted" { (c.count) " project" @if c.count != 1 { "s" } }
+            @if cats.is_empty() {
+                p class="lede" { "No projects have been categorized yet." }
+            } @else {
+                p class="lede" { "Browse Rust projects by what they do." }
+                ul class="category-directory" {
+                    @for c in cats {
+                        li {
+                            a href={ "/categories/" (c.slug) } {
+                                span class="category-symbol" { (category_icon(&c.slug)) }
+                                strong { (c.name) }
+                                span class="category-count" { (c.count) " project" @if c.count != 1 { "s" } }
+                                span aria-hidden="true" { "→" }
+                            }
+                        }
                     }
                 }
             }

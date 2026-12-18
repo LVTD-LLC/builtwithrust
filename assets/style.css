@@ -350,7 +350,7 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px soli
 }
 @media (max-width: 650px) {
   .header-inner { height: auto; min-height: 60px; flex-wrap: wrap; gap: 0 16px; padding-top: 10px; }
-  .nav { order: 3; width: 100%; padding: 12px 0; gap: 24px; }
+  .nav { order: 3; width: 100%; padding: 12px 0; gap: clamp(10px, 4vw, 24px); flex-wrap: wrap; }
   .pagination { flex-direction: column; align-items: stretch; gap: 12px; }
   .pagination-controls { justify-content: center; }
   .pagination-number, .pagination-gap { display: none; }
@@ -406,4 +406,28 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px soli
   .job-detail-head {grid-template-columns:auto minmax(0,1fr)}
   .job-detail-head .project-actions {grid-column:1/-1}
   .job-detail-head .btn {width:100%}
+}
+
+/* Category directory */
+.category-directory {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 390px), 1fr));
+  gap: 12px; list-style: none; padding: 0; margin: 28px 0 0;
+}
+.category-directory a {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center;
+  gap: 14px; padding: 16px; height: 100%; background: var(--card); border: 1px solid var(--border);
+  border-radius: var(--radius); box-shadow: var(--shadow);
+}
+.category-directory a:is(:hover, :focus-visible) { border-color: var(--accent); color: var(--accent); text-decoration: none; }
+.category-symbol {
+  display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px;
+  color: var(--accent); background: var(--accent-soft); font-size: 21px;
+}
+.category-directory strong { font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+.category-count { font-size: 13px; font-variant-numeric: tabular-nums; color: var(--fg-muted); }
+@media (max-width: 430px) {
+  .category-directory a { grid-template-columns: auto 1fr auto; gap: 0 12px; padding: 12px; }
+  .category-symbol { grid-area: 1 / 1 / 3 / 2; }
+  .category-directory a > :last-child { grid-area: 1 / 3 / 3 / 4; }
+  .category-count { grid-column: 2; }
 }

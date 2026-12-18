@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-18
+
+- Add Categories to the main navigation and refresh the directory with responsive links, category icons and live project counts. Test sitemap coverage for the directory and its categories.
+
 ## 2026-12-17
 
 - Answer "Is Discord written in Rust?" on the Discord listing: Discord Phoenix, the Rust rewrite of its desktop and mobile apps, reached Nitro Early Access on December 10, 2026 (GPUI on desktop, not Tauri); a dated, sourced timeline of where Discord already used Rust (Elixir NIF 2019, Read States 2020, message data services 2023); and what is not Rust. New title and description.

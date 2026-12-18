@@ -124,6 +124,7 @@ pub fn layout(state: &AppState, page: Page<'_>) -> Markup {
                         (brand_link(state))
                         nav class="nav" aria-label="Main navigation" {
                             a href="/" { "Projects" }
+                            a href="/categories" { "Categories" }
                             a href="/guides" { "Guides" }
                             a href="/jobs" { "Jobs" }
                         }
