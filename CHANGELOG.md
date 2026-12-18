@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-18
+
+- Add a tested section to the Jujutsu listing: what changes when you use jj on an existing Git repository (no staging area, bookmarks, recorded conflicts, undo), install and identity setup (jj ignores Git's user.name/email and refuses to push commits with an empty author), `jj git init` in an existing clone and tracking `main@origin`, a full edit-to-push example, and four Git habits that trip people up (bookmarks don't follow new commits, rebases finish with conflicts, `jj undo` doesn't unpush, a bookmark moved on the remote). Checked on jj 0.48.0. New title and description.
+
 ## 2026-12-17
 
 - Answer "Is Discord written in Rust?" on the Discord listing: Discord Phoenix, the Rust rewrite of its desktop and mobile apps, reached Nitro Early Access on December 10, 2026 (GPUI on desktop, not Tauri); a dated, sourced timeline of where Discord already used Rust (Elixir NIF 2019, Read States 2020, message data services 2023); and what is not Rust. New title and description.

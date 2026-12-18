@@ -359,6 +359,11 @@ pub async fn project(
                 "Is Discord written in Rust? Phoenix & where Discord uses Rust",
                 "Partly. Discord Phoenix, a Rust rewrite of the apps, reached Nitro early access on Dec 10, 2026. Where Discord already ran Rust since 2019, with sources.".to_string(),
             )
+        } else if p.slug == "jujutsu" {
+            (
+                "Jujutsu (jj) version control on a Git repo",
+                "jj is a Rust version control system that works on existing Git repos. Tested on 0.48.0: setup, pushing, conflicts and the Git habits that trip you up.".to_string(),
+            )
         } else if p.slug == "dust" {
             (
                 "Dust, the Rust du alternative: install, sizes & -X",

@@ -1869,3 +1869,36 @@ async fn discord_listing_explains_phoenix_and_dated_rust_use_and_is_scoped_cache
     let modified = sitemap.split("/projects/discord</loc><lastmod>").nth(1).unwrap().split('<').next().unwrap();
     assert!(modified >= "2026-12-17T00:00:00Z");
 }
+
+#[tokio::test]
+async fn jujutsu_listing_has_tested_git_workflow_sections_and_is_scoped_cached_and_dated() {
+    let (_state, app, _dir) = app().await;
+    let mut jj = sample_project("jujutsu");
+    jj["name"] = json!("Jujutsu");
+    let (status, _, _) = send(&app, admin_json("POST", "/api/admin/projects", jj)).await;
+    assert_eq!(status, StatusCode::OK);
+    let (status, headers, body) = send(&app, get("/projects/jujutsu")).await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(body.contains("<title>Jujutsu (jj) version control on a Git repo"));
+    for id in ["jj-git", "jj-install", "jj-start", "jj-gotchas"] {
+        assert!(body.contains(&format!("id=\"{id}\"")), "missing section {id}");
+    }
+    assert!(body.contains("jj bookmark track main@origin"));
+    assert!(body.contains("since it has no author and/or committer set"));
+    assert!(body.contains("jj git push --deleted"));
+    assert!(body.contains("datetime=\"2026-12-18\""));
+    assert!(body.contains("releases/tag/v0.48.0"));
+    assert!(body.contains("href=\"/projects/gitui\""));
+    assert_eq!(body.matches("<h1").count(), 1);
+    let conditional = Request::get("/projects/jujutsu")
+        .header(header::IF_NONE_MATCH, &headers[header::ETAG])
+        .body(Body::empty())
+        .unwrap();
+    assert_eq!(send(&app, conditional).await.0, StatusCode::NOT_MODIFIED);
+    send(&app, admin_json("POST", "/api/admin/projects", sample_project("unrelated"))).await;
+    let (_, _, body) = send(&app, get("/projects/unrelated")).await;
+    assert!(!body.contains("jj-gotchas"));
+    let (_, _, sitemap) = send(&app, get("/sitemap.xml")).await;
+    let modified = sitemap.split("/projects/jujutsu</loc><lastmod>").nth(1).unwrap().split('<').next().unwrap();
+    assert!(modified >= "2026-12-18T00:00:00Z");
+}
