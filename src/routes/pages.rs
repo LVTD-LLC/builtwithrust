@@ -68,7 +68,7 @@ async fn directory_page(
         projects: &projects,
         categories: &categories,
         total,
-        newsletter_enabled: state.cfg.newsletter.is_some(),
+        newsletter: state.cfg.newsletter.as_ref(),
         query: (!browse.q.is_empty()).then_some(browse.q.as_str()),
         active_category: active,
         browse,
@@ -412,7 +412,7 @@ pub async fn project(
             &related,
             &state.cfg.site_url,
             state.cfg.payments_enabled(),
-            state.cfg.newsletter.is_some(),
+            state.cfg.newsletter.as_ref(),
             twitter.as_deref(),
         );
         Ok(page(&state, title, &desc, &path, body))
@@ -428,7 +428,13 @@ pub async fn jobs(
     let render = || async {
         let jobs = db::list_jobs(&state.pool).await?;
         let count = jobs.len();
-        let body = crate::views::jobs::index(&jobs, &state.cfg.site_url, &filters);
+        let list = crate::views::jobs::index(&jobs, &state.cfg.site_url, &filters);
+        let body = maud::html! {
+            (list)
+            @if let Some(newsletter) = &state.cfg.newsletter {
+                section class="page" { (v::newsletter_form(newsletter, None, "")) }
+            }
+        };
         let description = if count == 0 {
             "Rust jobs at companies hiring Rust engineers. Each opening links to the employer's own posting."
                 .to_string()

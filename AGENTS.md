@@ -51,7 +51,8 @@ scripts/loadtest.sh  oha benchmark; run before and after perf changes
    404). Never cache anything that depends on cookies or auth.
 3. **No external calls on the request path** except: Stripe when creating a
    checkout session (user-initiated) and PostHog capture (spawned, never
-   awaited), and Listmonk on explicit newsletter signup (8-second timeout).
+   awaited), and, on explicit newsletter signup only, Cloudflare Turnstile
+   siteverify (5-second timeout, fail closed) then Listmonk (8-second timeout).
    Newsletter GET markup remains cached; never call Listmonk while rendering.
 4. **SQL lives in `db.rs`** and uses `sqlx::query!` / `query_as!` where the
    shape is static. The `project_select!` macro builds `&'static str` SQL for

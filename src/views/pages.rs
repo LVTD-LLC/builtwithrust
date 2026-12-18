@@ -18,7 +18,7 @@ pub struct HomeData<'a> {
     pub projects: &'a [Project],
     pub categories: &'a [CategoryCount],
     pub total: i64,
-    pub newsletter_enabled: bool,
+    pub newsletter: Option<&'a crate::config::NewsletterConfig>,
     pub query: Option<&'a str>,
     pub active_category: Option<&'a CategoryCount>,
 }
@@ -46,8 +46,8 @@ pub fn home(d: HomeData<'_>) -> Markup {
 
             }
         }
-        @if d.newsletter_enabled && d.query.is_none() && d.active_category.is_none() {
-            (newsletter_form(None, ""))
+        @if let Some(newsletter) = d.newsletter.filter(|_| d.query.is_none() && d.active_category.is_none()) {
+            (newsletter_form(newsletter, None, ""))
         }
         section class="listing" id="projects" {
             div class="listing-head" {
@@ -259,6 +259,10 @@ pub fn home(d: HomeData<'_>) -> Markup {
         }
         @if let Some(site_url) = d.developer_guide_site_url {
             (super::developer_guide::body(site_url))
+        }
+        // Category pages: the list comes first, the signup sits below it.
+        @if let Some(newsletter) = d.newsletter.filter(|_| d.query.is_none() && d.active_category.is_some()) {
+            (newsletter_form(newsletter, None, ""))
         }
         @if d.query.is_none() && d.active_category.is_none() && d.browse.is_default() {
             section class="task-guide prose" aria-labelledby="ripgrep-home-title" {
@@ -646,7 +650,15 @@ pub fn not_found() -> Markup {
     }
 }
 
-pub fn newsletter_form(error: Option<&str>, email: &str) -> Markup {
+/// Loads Turnstile only once a visitor touches the form, so cached pages stay script-free
+/// until then. A submit before the token arrives waits for it and then resubmits.
+const TURNSTILE_LOADER: &str = r#"(function(f){var b=f.querySelector('.cf-turnstile'),k=b.getAttribute('data-sitekey'),loaded=0,ok=0,wait=0;
+function load(){if(loaded)return;loaded=1;window.bwrTurnstile=function(){turnstile.render(b,{sitekey:k,action:'newsletter',appearance:'interaction-only',size:'flexible',callback:function(){ok=1;if(wait){wait=0;f.requestSubmit?f.requestSubmit():f.submit()}},'expired-callback':function(){ok=0},'error-callback':function(){ok=0}})};
+var s=document.createElement('script');s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=bwrTurnstile';s.async=true;document.head.appendChild(s)}
+f.addEventListener('focusin',load);f.addEventListener('pointerover',load);
+f.addEventListener('submit',function(e){if(!ok){e.preventDefault();wait=1;load()}})})(document.currentScript.parentNode)"#;
+
+pub fn newsletter_form(cfg: &crate::config::NewsletterConfig, error: Option<&str>, email: &str) -> Markup {
     html! {
         section class="newsletter" aria-labelledby="newsletter-title" {
             div {
@@ -661,6 +673,11 @@ pub fn newsletter_form(error: Option<&str>, email: &str) -> Markup {
                     button class="btn btn-primary" type="submit" { "Subscribe" }
                 }
                 div class="hp" aria-hidden="true" { input type="text" name="website" tabindex="-1" autocomplete="off"; }
+                @if let Some(turnstile) = &cfg.turnstile {
+                    div class="cf-turnstile" data-sitekey=(turnstile.site_key) {}
+                    noscript { p class="small" { "Signup needs JavaScript for a quick bot check." } }
+                    script { (maud::PreEscaped(TURNSTILE_LOADER)) }
+                }
                 p class="small" { "Confirm by email to join. Unsubscribe anytime." }
             }
         }
