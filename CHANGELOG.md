@@ -3,6 +3,7 @@
 ## 2026-12-18
 
 - Add a tested section to the Jujutsu listing: what changes when you use jj on an existing Git repository (no staging area, bookmarks, recorded conflicts, undo), install and identity setup (jj ignores Git's user.name/email and refuses to push commits with an empty author), `jj git init` in an existing clone and tracking `main@origin`, a full edit-to-push example, and four Git habits that trip people up (bookmarks don't follow new commits, rebases finish with conflicts, `jj undo` doesn't unpush, a bookmark moved on the remote). Checked on jj 0.48.0. New title and description.
+- Keep the Jujutsu listing's command examples inside the page on phones: they now scroll sideways in their own box instead of widening the page.
 
 ## 2026-12-17
 
