@@ -407,3 +407,15 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px soli
   .job-detail-head .project-actions {grid-column:1/-1}
   .job-detail-head .btn {width:100%}
 }
+
+/* Category guides render below the project grid: compact, secondary to the catalog. */
+.category-guides { margin-top: 40px; padding-top: 28px; border-top: 1px solid var(--border); font-size: 14px; }
+.category-guides > h2 { font-size: 18px; margin: 0 0 16px; }
+.category-guides h2:not(#category-guides-title) { font-size: 16px; margin: 20px 0 6px; }
+.category-guides h3 { font-size: 15px; }
+.category-guides p, .category-guides .guide-intro, .category-guides .guide-note { font-size: 14px; margin-bottom: 10px; }
+.category-guides .workflow-guides { grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 8px; margin-bottom: 16px; }
+.category-guides .workflow-guides a { padding: 10px 12px; border-radius: 10px; }
+.category-guides .workflow-guides span { font-size: 13px; margin-top: 4px; }
+.category-guides .guide-jump { margin-bottom: 12px; }
+.category-guides section, .category-guides [id$="-workflows"], .category-guides #design-handoffs { margin-bottom: 12px; }

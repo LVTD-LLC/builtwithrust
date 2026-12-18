@@ -62,77 +62,6 @@ pub fn home(d: HomeData<'_>) -> Markup {
                     }
                 }
             }
-            @if d.show_website_examples {
-                @for (slug, label, detail) in [
-                    ("builtwithrust", "Built with Rust", " serves the directory you’re reading. Axum routes requests, Maud renders the HTML, and SQLite stores the catalog."),
-                    ("docs-rs", "Docs.rs", " builds documentation for crates published on crates.io. The pages it hosts come from rustdoc."),
-                ] {
-                    @if d.projects.iter().any(|project| project.slug == slug) {
-                        p class="guide-note" {
-                            a href={ "/projects/" (slug) } data-ph-capture-attribute-bwr-action="project_open"
-                                data-ph-capture-attribute-bwr-project=(slug)
-                                data-ph-capture-attribute-bwr-surface="website_examples" data-ph-capture-attribute-bwr-schema="1" { (label) }
-                            (detail)
-                        }
-                    }
-                }
-            }
-            @if d.show_music_tasks {
-                @for (slug, label) in [
-                    ("octasine", "Design an FM instrument sound with OctaSine"),
-                    ("neothesia", "Practice a MIDI piano part with Neothesia"),
-                    ("fretboard", "Find a guitar chord fingering with Fretboard"),
-                ] {
-                    @if d.projects.iter().any(|project| project.slug == slug) {
-                        p class="guide-note" {
-                            a href={ "/projects/" (slug) } data-ph-capture-attribute-bwr-action="project_open"
-                                data-ph-capture-attribute-bwr-project=(slug)
-                                data-ph-capture-attribute-bwr-surface="music_tasks" data-ph-capture-attribute-bwr-schema="1" { (label) }
-                        }
-                    }
-                }
-            }
-            @if let Some(site_url) = d.developer_guide_site_url {
-                (super::developer_guide::intro())
-                (super::developer_guide::javascript_workflows(site_url, d.projects))
-                (super::git_guide::workflows(site_url, d.projects))
-                (super::git_guide::syntax_review(site_url, d.projects))
-                (super::developer_guide::http_workflows(site_url, d.projects))
-            }
-            @if let Some(site_url) = d.data_guide_site_url {
-                (data_workflow_links(site_url))
-                (super::csv_discovery::workflows(d.projects))
-            }
-            @if let Some(site_url) = d.database_guide_site_url {
-                (database_workflow_links(site_url))
-            }
-            @if let Some(site_url) = d.infrastructure_guide_site_url {
-                (network_workflow_links(site_url, d.projects))
-                @if d.projects.iter().any(|project| project.slug == "bottom") {
-                    p id="process-filter-discovery" class="guide-note" {
-                        "Looking at local processes rather than a remote host? "
-                        a href="/projects/bottom#bottom-process-filter"
-                            data-ph-capture-attribute-bwr-action="project_open"
-                            data-ph-capture-attribute-bwr-project="bottom"
-                            data-ph-capture-attribute-bwr-surface="infrastructure_process_filter"
-                            data-ph-capture-attribute-bwr-schema="1" {
-                            "Try bottom’s process filter with two same-name jobs →"
-                        }
-                    }
-                }
-                (file_sharing_workflow_links(site_url, d.projects))
-            }
-            @if let Some(site_url) = d.design_guide_site_url {
-                (super::design_guide::handoffs(site_url, d.projects))
-            }
-            @if let Some(site_url) = d.document_guide_site_url {
-                (super::document_guide::workflows(site_url, d.projects))
-                (super::presentation_guide::workflows(site_url, d.projects))
-                (super::rustpad_context::discovery(d.projects))
-                (super::disk_guide::workflows(site_url, d.projects))
-                (super::niri_context::discovery(d.projects))
-                (super::pueue_guide::discovery(site_url, d.projects))
-            }
             @if d.query.is_none() && d.active_category.is_none() && d.browse.is_default() {
                 nav class="pills category-links" aria-label="Browse projects by category" {
                     @for c in d.categories {
@@ -254,6 +183,86 @@ pub fn home(d: HomeData<'_>) -> Markup {
                             a class="btn pagination-step" rel="next" href=(d.browse.page_url(d.path, current_page + 1)) { "Next →" }
                         } @else { span class="btn pagination-step" aria-disabled="true" { "Next →" } }
                     }
+                }
+            }
+        }
+        // Category guides sit below the catalog so visitors see projects first.
+        @if d.show_website_examples || d.show_music_tasks || d.developer_guide_site_url.is_some() || d.data_guide_site_url.is_some()
+            || d.database_guide_site_url.is_some() || d.infrastructure_guide_site_url.is_some()
+            || d.design_guide_site_url.is_some() || d.document_guide_site_url.is_some()
+        {
+            section class="category-guides" aria-labelledby="category-guides-title" {
+                h2 id="category-guides-title" { "Guides and task notes" }
+                @if d.show_website_examples {
+                    @for (slug, label, detail) in [
+                        ("builtwithrust", "Built with Rust", " serves the directory you’re reading. Axum routes requests, Maud renders the HTML, and SQLite stores the catalog."),
+                        ("docs-rs", "Docs.rs", " builds documentation for crates published on crates.io. The pages it hosts come from rustdoc."),
+                    ] {
+                        @if d.projects.iter().any(|project| project.slug == slug) {
+                            p class="guide-note" {
+                                a href={ "/projects/" (slug) } data-ph-capture-attribute-bwr-action="project_open"
+                                    data-ph-capture-attribute-bwr-project=(slug)
+                                    data-ph-capture-attribute-bwr-surface="website_examples" data-ph-capture-attribute-bwr-schema="1" { (label) }
+                                (detail)
+                            }
+                        }
+                    }
+                }
+                @if d.show_music_tasks {
+                    @for (slug, label) in [
+                        ("octasine", "Design an FM instrument sound with OctaSine"),
+                        ("neothesia", "Practice a MIDI piano part with Neothesia"),
+                        ("fretboard", "Find a guitar chord fingering with Fretboard"),
+                    ] {
+                        @if d.projects.iter().any(|project| project.slug == slug) {
+                            p class="guide-note" {
+                                a href={ "/projects/" (slug) } data-ph-capture-attribute-bwr-action="project_open"
+                                    data-ph-capture-attribute-bwr-project=(slug)
+                                    data-ph-capture-attribute-bwr-surface="music_tasks" data-ph-capture-attribute-bwr-schema="1" { (label) }
+                            }
+                        }
+                    }
+                }
+                @if let Some(site_url) = d.developer_guide_site_url {
+                    (super::developer_guide::intro())
+                    (super::developer_guide::javascript_workflows(site_url, d.projects))
+                    (super::git_guide::workflows(site_url, d.projects))
+                    (super::git_guide::syntax_review(site_url, d.projects))
+                    (super::developer_guide::http_workflows(site_url, d.projects))
+                }
+                @if let Some(site_url) = d.data_guide_site_url {
+                    (data_workflow_links(site_url))
+                    (super::csv_discovery::workflows(d.projects))
+                }
+                @if let Some(site_url) = d.database_guide_site_url {
+                    (database_workflow_links(site_url))
+                }
+                @if let Some(site_url) = d.infrastructure_guide_site_url {
+                    (network_workflow_links(site_url, d.projects))
+                    @if d.projects.iter().any(|project| project.slug == "bottom") {
+                        p id="process-filter-discovery" class="guide-note" {
+                            "Looking at local processes rather than a remote host? "
+                            a href="/projects/bottom#bottom-process-filter"
+                                data-ph-capture-attribute-bwr-action="project_open"
+                                data-ph-capture-attribute-bwr-project="bottom"
+                                data-ph-capture-attribute-bwr-surface="infrastructure_process_filter"
+                                data-ph-capture-attribute-bwr-schema="1" {
+                                "Try bottom’s process filter with two same-name jobs →"
+                            }
+                        }
+                    }
+                    (file_sharing_workflow_links(site_url, d.projects))
+                }
+                @if let Some(site_url) = d.design_guide_site_url {
+                    (super::design_guide::handoffs(site_url, d.projects))
+                }
+                @if let Some(site_url) = d.document_guide_site_url {
+                    (super::document_guide::workflows(site_url, d.projects))
+                    (super::presentation_guide::workflows(site_url, d.projects))
+                    (super::rustpad_context::discovery(d.projects))
+                    (super::disk_guide::workflows(site_url, d.projects))
+                    (super::niri_context::discovery(d.projects))
+                    (super::pueue_guide::discovery(site_url, d.projects))
                 }
             }
         }
