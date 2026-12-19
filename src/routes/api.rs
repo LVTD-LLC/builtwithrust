@@ -324,6 +324,8 @@ pub async fn sitemap(State(state): State<SharedState>, headers: HeaderMap) -> Re
             updated.max("2026-12-15T00:00:00Z".to_string())
         } else if slug == "discord" {
             updated.max("2026-12-17T00:00:00Z".to_string())
+        } else if slug == "starship" {
+            updated.max("2026-12-19T00:00:00Z".to_string())
         } else if slug == "jujutsu" {
             updated.max("2026-12-18T00:00:00Z".to_string())
         } else if slug == "dust" {
