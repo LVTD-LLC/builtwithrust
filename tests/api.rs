@@ -1902,3 +1902,36 @@ async fn jujutsu_listing_has_tested_git_workflow_sections_and_is_scoped_cached_a
     let modified = sitemap.split("/projects/jujutsu</loc><lastmod>").nth(1).unwrap().split('<').next().unwrap();
     assert!(modified >= "2026-12-18T00:00:00Z");
 }
+
+#[tokio::test]
+async fn starship_listing_compares_oh_my_zsh_with_tested_setup_and_is_scoped_cached_and_dated() {
+    let (_state, app, _dir) = app().await;
+    let mut starship = sample_project("starship");
+    starship["name"] = json!("Starship");
+    let (status, _, _) = send(&app, admin_json("POST", "/api/admin/projects", starship)).await;
+    assert_eq!(status, StatusCode::OK);
+    let (status, headers, body) = send(&app, get("/projects/starship")).await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(body.contains("<title>Starship vs Oh My Zsh: use both, setup &amp; prompt speed"));
+    for id in ["starship-vs", "starship-omz", "starship-cost", "starship-big-dirs"] {
+        assert!(body.contains(&format!("id=\"{id}\"")), "missing section {id}");
+    }
+    assert!(body.contains("ZSH_THEME=&quot;&quot;"));
+    assert!(body.contains("plugins=(git starship)"));
+    assert!(body.contains("Scanning current directory timed out."));
+    assert!(body.contains("datetime=\"2026-12-19\""));
+    assert!(body.contains("releases/tag/v1.28.1"));
+    assert!(body.contains("href=\"/guides/rust-terminal-tools\""));
+    assert_eq!(body.matches("<h1").count(), 1);
+    let conditional = Request::get("/projects/starship")
+        .header(header::IF_NONE_MATCH, &headers[header::ETAG])
+        .body(Body::empty())
+        .unwrap();
+    assert_eq!(send(&app, conditional).await.0, StatusCode::NOT_MODIFIED);
+    send(&app, admin_json("POST", "/api/admin/projects", sample_project("unrelated"))).await;
+    let (_, _, body) = send(&app, get("/projects/unrelated")).await;
+    assert!(!body.contains("starship-big-dirs"));
+    let (_, _, sitemap) = send(&app, get("/sitemap.xml")).await;
+    let modified = sitemap.split("/projects/starship</loc><lastmod>").nth(1).unwrap().split('<').next().unwrap();
+    assert!(modified >= "2026-12-19T00:00:00Z");
+}

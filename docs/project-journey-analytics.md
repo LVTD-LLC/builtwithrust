@@ -5,15 +5,17 @@ The existing PostHog `$autocapture` event receives these properties from HTML
 No separate event, listener, redirect or request-time network call is added.
 
 - `bwr-action`: `project_open` on shared project cards, `website_visit` on the
-  detail-page website button, `release_visit` on the official downloads link for rqbit or shadowsocks-rust, or `repository_visit` on its repository button.
+  detail-page website button, `release_visit` on an official release or downloads link, `repository_visit` on a repository link,
+  `package_visit` on a package registry page (crates.io, Homebrew, Flathub, AUR), or `docs_visit` on official documentation.
 - `bwr-project`: the already-public catalog slug, never an internal database ID.
-- `bwr-surface`: `project_card` or `project_detail`.
+- `bwr-surface`: `project_card` or `project_detail`, or a fixed per-listing context surface such as
+  `jujutsu_git` or `starship_vs_omz` for links inside a listing's own guide section.
 - `bwr-schema`: `1`.
 
 Filter `$autocapture` to `$event_type = click`, `$host = builtwithrust.com` and
 `bwr-schema = 1`. Use the existing `$pathname` to distinguish homepage, category,
-search and related-project card placements. These labels cover shared cards and
-the two detail-page buttons, not every inline guide/source link.
+search and related-project card placements. These labels cover shared cards, the detail-page buttons and the tagged links in
+listing context sections, not every inline guide/source link.
 
 Exclude QA and known bots, and retain the exclusions with each analysis. Missing
 labels on historical or blocked-analytics visits are unobserved, not zero intent.

@@ -31,6 +31,7 @@ pub mod rustic_guide;
 pub mod rustpad_context;
 pub mod rustup_context;
 pub mod shadowsocks_context;
+pub mod starship_context;
 pub mod tauri_context;
 pub mod terminal_guide;
 pub mod typst_context;

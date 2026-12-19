@@ -202,6 +202,9 @@ pub fn show(
             @if p.slug == "jujutsu" {
                 (super::jujutsu_context::context())
             }
+            @if p.slug == "starship" {
+                (super::starship_context::context())
+            }
             @if p.slug == "fd" {
                 section class="task-guide prose" aria-labelledby="fd-content-search" {
                     h2 id="fd-content-search" { "Searching for text rather than a filename?" }

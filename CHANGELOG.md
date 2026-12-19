@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-19
+
+- Answer "Starship vs Oh My Zsh" on the Starship listing: Starship draws only the prompt while Oh My Zsh is a Zsh framework (Oh My Posh is the like-for-like alternative), a tested `.zshrc` that keeps Oh My Zsh's plugins with a Starship prompt (and the order that gives a mixed prompt), measured shell startup and per-prompt cost, and why big folders make prompts slow without a `scan_timeout` warning. Checked on Starship 1.28.1. New title and description.
+
 ## 2026-12-18
 
 - Add a tested section to the Jujutsu listing: what changes when you use jj on an existing Git repository (no staging area, bookmarks, recorded conflicts, undo), install and identity setup (jj ignores Git's user.name/email and refuses to push commits with an empty author), `jj git init` in an existing clone and tracking `main@origin`, a full edit-to-push example, and four Git habits that trip people up (bookmarks don't follow new commits, rebases finish with conflicts, `jj undo` doesn't unpush, a bookmark moved on the remote). Checked on jj 0.48.0. New title and description.
