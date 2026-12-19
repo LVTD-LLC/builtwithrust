@@ -975,6 +975,11 @@ async fn developer_guide_is_cached_and_does_not_leak_into_filtered_views() {
     assert!(body.contains("id=\"git-workflows\""));
     assert!(body.contains("href=\"/projects/gitui\""));
     assert!(body.contains("uv manages Python projects"));
+    // Visitors see the catalog first; guide links sit below the project grid.
+    let grid = body.find("class=\"grid\"").unwrap();
+    let guides = body.find("class=\"category-guides\"").unwrap();
+    assert!(grid < guides, "category guides must render below the project grid");
+    assert!(grid < body.find("id=\"git-workflows\"").unwrap());
     assert_eq!(body.matches("<h1>").count(), 1);
     let schema: Value = body
         .split("<script type=\"application/ld+json\">")
