@@ -76,6 +76,20 @@ const GROUPS: &[Group] = &[
                 latest: "v0.1.5, July 2023",
             },
             Entry {
+                slug: "abstreet",
+                name: "A/B Street",
+                note: "traffic simulation game for redesigning real streets. Since 2025 its developers work on newer planning tools instead.",
+                languages: "Rust 98.0%",
+                latest: "v0.3.49, January 2024; last push September 2025",
+            },
+            Entry {
+                slug: "citybound",
+                name: "Citybound",
+                note: "experimental multiplayer city builder. Its interface runs in a browser, which accounts for most of the JavaScript and TypeScript.",
+                languages: "Rust 84.0%, JavaScript 7.4%, TypeScript 6.9%",
+                latest: "no GitHub release; last push January 2023",
+            },
+            Entry {
                 slug: "zemeroth",
                 name: "Zemeroth",
                 note: "turn-based hexagonal tactics.",

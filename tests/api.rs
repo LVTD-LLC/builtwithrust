@@ -1973,6 +1973,11 @@ async fn games_category_explains_rust_share_and_is_scoped_cached_and_dated() {
     }
     assert!(body.contains("practically everything uses .NET 11"));
     assert!(body.contains("TypeScript 76.3%, Rust 20.4%"));
+    let source = include_str!("../src/views/games_guide.rs");
+    let slugs: Vec<&str> =
+        source.lines().filter_map(|l| l.trim().strip_prefix("slug: \"")).map(|l| l.trim_end_matches("\",")).collect();
+    assert_eq!(slugs.len(), 26);
+    assert_eq!(slugs.iter().collect::<std::collections::HashSet<_>>().len(), 26, "each listing appears once");
     assert!(body.find("id=\"projects\"").unwrap() < body.find("id=\"games-made-with-rust\"").unwrap());
     let schema: Value = body
         .split("<script type=\"application/ld+json\">")
