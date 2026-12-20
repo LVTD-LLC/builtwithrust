@@ -419,3 +419,6 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px soli
 .category-guides .workflow-guides span { font-size: 13px; margin-top: 4px; }
 .category-guides .guide-jump { margin-bottom: 12px; }
 .category-guides section, .category-guides [id$="-workflows"], .category-guides #design-handoffs { margin-bottom: 12px; }
+.category-guides .rust-share-list { margin: 0 0 14px; padding-left: 18px; }
+.category-guides .rust-share-list li { margin-bottom: 6px; overflow-wrap: anywhere; }
+.category-guides .rust-share-list a, .category-guides .source-links a { text-decoration: underline; text-underline-offset: 3px; }

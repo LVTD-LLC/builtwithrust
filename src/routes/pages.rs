@@ -22,6 +22,8 @@ pub async fn home(
     cached_html(&state, &headers, "/".into(), || directory_page(&state, &browse, "/")).await
 }
 
+const GAMES_DESCRIPTION: &str = "Open-source games written in Rust, Rust rewrites of Cave Story and Minecraft, and emulators, with each repository's Rust share and latest release.";
+
 async fn directory_page(
     state: &SharedState,
     browse: &crate::directory::Browse,
@@ -42,6 +44,8 @@ async fn directory_page(
     let active = categories.iter().find(|c| c.slug == browse.category);
     let show_guide = path == "/categories/developer-tools"
         && *browse == crate::directory::Browse { category: "developer-tools".into(), ..Default::default() };
+    let show_games_guide = path == "/categories/games"
+        && *browse == crate::directory::Browse { category: "games".into(), ..Default::default() };
     let body = v::home(v::HomeData {
         show_website_examples: path == "/categories/websites"
             && *browse == crate::directory::Browse { category: "websites".into(), ..Default::default() },
@@ -63,6 +67,7 @@ async fn directory_page(
         document_guide_site_url: (path == "/categories/productivity"
             && *browse == crate::directory::Browse { category: "productivity".into(), ..Default::default() })
         .then_some(state.cfg.site_url.as_str()),
+        games_guide_site_url: show_games_guide.then_some(state.cfg.site_url.as_str()),
         path,
         is_landing,
         projects: &projects,
@@ -74,11 +79,16 @@ async fn directory_page(
         browse,
         facets: &facets,
     });
-    let title = active.map_or("Explore projects", |c| c.name.as_str());
-    let description = active.map_or_else(
+    let title =
+        if show_games_guide { "Games made with Rust" } else { active.map_or("Explore projects", |c| c.name.as_str()) };
+    let description = if show_games_guide {
+        GAMES_DESCRIPTION.to_string()
+    } else {
+        active.map_or_else(
         || "Discover websites, apps and tools built with Rust.".to_string(),
         |c| format!("Explore {} built with Rust. Compare projects, GitHub stars, licenses and crates, then visit their websites or source repositories.", c.name),
-    );
+        )
+    };
     // Paginated catalog pages are distinct documents, not duplicates of page one.
     let canonical = if browse.page_number(projects.len()) > 1 && !browse.page_url(path, 1).contains('?') {
         format!("{path}?page={}", browse.page_number(projects.len()))

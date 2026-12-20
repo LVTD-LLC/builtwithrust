@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-20
+
+- Answer "games made with Rust" on the Games category: a section below the project list sorts the listed games into original Rust games, classic games rebuilt in Rust (and which need your own game files), emulators, and tools for players, with each repository's language share and latest release checked on December 20, 2026. It also explains that Facepunch's Rust is a Unity game moving to a .NET engine, not a Rust-language game. New title and description for the Games category's first page.
+
 ## 2026-12-19
 
 - Answer "Starship vs Oh My Zsh" on the Starship listing: Starship draws only the prompt while Oh My Zsh is a Zsh framework (Oh My Posh is the like-for-like alternative), a tested `.zshrc` that keeps Oh My Zsh's plugins with a Starship prompt (and the order that gives a mixed prompt), measured shell startup and per-prompt cost, and why big folders make prompts slow without a `scan_timeout` warning. Checked on Starship 1.28.1. New title and description.

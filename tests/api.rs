@@ -1940,3 +1940,64 @@ async fn starship_listing_compares_oh_my_zsh_with_tested_setup_and_is_scoped_cac
     let modified = sitemap.split("/projects/starship</loc><lastmod>").nth(1).unwrap().split('<').next().unwrap();
     assert!(modified >= "2026-12-19T00:00:00Z");
 }
+
+// The Games chooser is canonical-only, lists only published games and stays cached.
+#[tokio::test]
+async fn games_category_explains_rust_share_and_is_scoped_cached_and_dated() {
+    let (_state, app, _dir) = app().await;
+    for slug in ["veloren", "doukutsu-rs", "ruffle", "en-croissant"] {
+        let mut project = sample_project(slug);
+        project["category"] = json!("games");
+        project["category_name"] = json!("Games");
+        assert_eq!(send(&app, admin_json("POST", "/api/admin/projects", project)).await.0, StatusCode::OK);
+    }
+    let (status, headers, body) = send(&app, get("/categories/games")).await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(body.contains("<title>Games made with Rust — Built with Rust</title>"));
+    assert!(body.contains("Rust rewrites of Cave Story and Minecraft"));
+    assert!(body.contains("rel=\"canonical\" href=\"http://test.local/categories/games\""));
+    assert_eq!(body.matches("<h1>").count(), 1);
+    for id in [
+        "games-made-with-rust",
+        "rust-games-original",
+        "rust-games-rebuilt",
+        "rust-games-emulators",
+        "rust-games-tools",
+        "rust-the-survival-game",
+    ] {
+        assert!(body.contains(&format!("id=\"{id}\"")), "missing section {id}");
+    }
+    assert!(!body.contains("href=\"/projects/horizon\""), "unlisted games are not linked");
+    for slug in ["veloren", "doukutsu-rs", "ruffle", "en-croissant"] {
+        assert!(body.contains(&format!("href=\"/projects/{slug}\" data-ph-capture-attribute-bwr-action=\"project_open\" data-ph-capture-attribute-bwr-project=\"{slug}\" data-ph-capture-attribute-bwr-surface=\"games_rust_share\"")));
+    }
+    assert!(body.contains("practically everything uses .NET 11"));
+    assert!(body.contains("TypeScript 76.3%, Rust 20.4%"));
+    assert!(body.find("id=\"projects\"").unwrap() < body.find("id=\"games-made-with-rust\"").unwrap());
+    let schema: Value = body
+        .split("<script type=\"application/ld+json\">")
+        .skip(1)
+        .map(|part| serde_json::from_str::<Value>(part.split("</script>").next().unwrap()).unwrap())
+        .find(|s| s["@id"] == "http://test.local/categories/games#games-made-with-rust")
+        .unwrap();
+    assert_eq!(schema["dateModified"], "2026-12-20");
+    let conditional = Request::get("/categories/games")
+        .header(header::IF_NONE_MATCH, &headers[header::ETAG])
+        .body(Body::empty())
+        .unwrap();
+    assert_eq!(send(&app, conditional).await.0, StatusCode::NOT_MODIFIED);
+    for filtered in ["/categories/games?sort=name", "/categories/games?q=veloren", "/?category=games", "/"] {
+        let (_, _, body) = send(&app, get(filtered)).await;
+        assert!(!body.contains("id=\"games-made-with-rust\""), "{filtered}");
+        assert!(!body.contains("Games made with Rust — Built with Rust"), "{filtered}");
+    }
+    for slug in ["ruffle", "en-croissant"] {
+        let mut project = sample_project(slug);
+        project["category"] = json!("games");
+        project["published"] = json!(false);
+        assert_eq!(send(&app, admin_json("POST", "/api/admin/projects", project)).await.0, StatusCode::OK);
+    }
+    let (_, _, body) = send(&app, get("/categories/games")).await;
+    assert!(!body.contains("href=\"/projects/ruffle\""), "unpublishing purges the chooser");
+    assert!(!body.contains("id=\"games-made-with-rust\""), "two games are not a chooser");
+}

@@ -10,6 +10,7 @@ pub mod dust_context;
 pub mod editor_guide;
 pub mod fclones_guide;
 pub mod file_server_guide;
+pub mod games_guide;
 pub mod git_guide;
 pub mod guides;
 pub mod hurl_guide;
