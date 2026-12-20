@@ -85,7 +85,7 @@ const GROUPS: &[Group] = &[
             Entry {
                 slug: "citybound",
                 name: "Citybound",
-                note: "experimental multiplayer city builder. Its interface runs in a browser, which accounts for most of the JavaScript and TypeScript.",
+                note: "experimental multiplayer city builder. Its interface runs in a browser.",
                 languages: "Rust 84.0%, JavaScript 7.4%, TypeScript 6.9%",
                 latest: "no GitHub release; last push January 2023",
             },
