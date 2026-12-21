@@ -2,6 +2,7 @@
 
 ## 2026-12-21
 
+- Answer "which Rust framework should I use" on the Frameworks category: a section below the project list sorts the ten listed frameworks by what you build (web apps and backends, apps where you write SQL or TypeScript on a Rust server, desktop and mobile apps, games), with what you write in each, what it is built on and its latest release, checked on December 21, 2026. It also points to Axum, Actix Web and Rocket, which several listings are built on. New title and description for the Frameworks category's first page.
 - Publish structured JobPosting addresses for verified physical locations, including multiple offices. Keep ambiguous listings visible without emitting an incomplete JobPosting.
 
 ## 2026-12-20

@@ -11,7 +11,9 @@ No separate event, listener, redirect or request-time network call is added.
 - `bwr-surface`: `project_card` or `project_detail`, or a fixed per-listing context surface such as
   `jujutsu_git` or `starship_vs_omz` for links inside a listing's own guide section.
   Category guide blocks use their own fixed surface too, such as `design_handoffs`,
-  `music_tasks` or `games_rust_share` (the Games category's "which of these are written in Rust" list).
+  `music_tasks`, `games_rust_share` (the Games category's "which of these are written in Rust" list) or
+  `frameworks_chooser` (the Frameworks category's "which Rust framework should you use" list, whose
+  "Submit your project" link uses `bwr-action = submit_open`).
 - `bwr-schema`: `1`.
 
 Filter `$autocapture` to `$event_type = click`, `$host = builtwithrust.com` and
