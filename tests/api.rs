@@ -2006,3 +2006,54 @@ async fn games_category_explains_rust_share_and_is_scoped_cached_and_dated() {
     assert!(!body.contains("href=\"/projects/ruffle\""), "unpublishing purges the chooser");
     assert!(!body.contains("id=\"games-made-with-rust\""), "two games are not a chooser");
 }
+
+#[tokio::test]
+async fn physical_job_schema_uses_structured_addresses() {
+    let (_, app, _dir) = app().await;
+    for (location, kind) in [
+        ("Waltham, MA (also Broomfield, CO)", Some("full-time")),
+        ("Geneva, Switzerland", None),
+        ("123 Main St, Detroit, MI 48201, US", Some("contract")),
+        ("Multiple offices", None),
+    ] {
+        let mut job = sample_job("office");
+        job["location"] = json!(location);
+        job["employment_type"] = json!(kind);
+        assert_eq!(send(&app, admin_json("POST", "/api/admin/jobs", job)).await.0, StatusCode::OK);
+        let (status, _, body) = send(&app, get("/jobs/office")).await;
+        assert_eq!(status, StatusCode::OK);
+        let posting = body
+            .split("<script type=\"application/ld+json\">")
+            .skip(1)
+            .map(|s| serde_json::from_str::<Value>(s.split_once("</script>").unwrap().0).unwrap())
+            .find(|v| v["@type"] == "JobPosting");
+        if location == "Multiple offices" {
+            assert!(posting.is_none());
+            continue;
+        }
+        let p = posting.unwrap();
+        let loc = &p["jobLocation"];
+        match kind {
+            Some("full-time") => {
+                assert_eq!(p["employmentType"], "FULL_TIME");
+                assert_eq!(
+                    loc[0]["address"],
+                    json!({"@type":"PostalAddress","addressCountry":"US","addressRegion":"MA","addressLocality":"Waltham"})
+                );
+                assert_eq!(loc[1]["address"]["addressLocality"], "Broomfield");
+            }
+            None => {
+                assert!(p.get("employmentType").is_none());
+                assert_eq!(
+                    loc["address"],
+                    json!({"@type":"PostalAddress","addressCountry":"CH","addressLocality":"Geneva"})
+                );
+            }
+            _ => {
+                assert_eq!(p["employmentType"], "CONTRACTOR");
+                assert_eq!(loc["address"]["streetAddress"], "123 Main St");
+                assert_eq!(loc["address"]["postalCode"], "48201");
+            }
+        }
+    }
+}

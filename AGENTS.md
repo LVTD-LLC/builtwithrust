@@ -249,3 +249,9 @@ internship, volunteer, per-diem, other), `eligible_region` (verbatim geographic
 eligibility), and `visa_sponsorship` (available or unavailable). Omit unknowns;
 do not infer sponsorship from a remote label. Use the existing `logo_url` for
 a company-supplied image. Without one the board renders employer initials.
+
+For jobs, check the employer posting (including its JobPosting JSON-LD) for
+`employment_type`; do not assume full-time. For physical locations use
+`City, State, Country` or `City, Country`, separating offices with semicolons.
+Include a published US worksite address as `123 Main St, Detroit, MI 48201, US`
+when supplied; never substitute a headquarters address or guess a ZIP.
