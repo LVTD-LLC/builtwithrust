@@ -14,6 +14,7 @@ pub struct HomeData<'a> {
     pub design_guide_site_url: Option<&'a str>,
     pub document_guide_site_url: Option<&'a str>,
     pub games_guide_site_url: Option<&'a str>,
+    pub frameworks_guide_site_url: Option<&'a str>,
     pub browse: &'a crate::directory::Browse,
     pub facets: &'a crate::directory::Facets,
     pub projects: &'a [Project],
@@ -191,7 +192,7 @@ pub fn home(d: HomeData<'_>) -> Markup {
         @if d.show_website_examples || d.show_music_tasks || d.developer_guide_site_url.is_some() || d.data_guide_site_url.is_some()
             || d.database_guide_site_url.is_some() || d.infrastructure_guide_site_url.is_some()
             || d.design_guide_site_url.is_some() || d.document_guide_site_url.is_some()
-            || d.games_guide_site_url.is_some()
+            || d.games_guide_site_url.is_some() || d.frameworks_guide_site_url.is_some()
         {
             section class="category-guides" aria-labelledby="category-guides-title" {
                 h2 id="category-guides-title" { "Guides and task notes" }
@@ -260,6 +261,9 @@ pub fn home(d: HomeData<'_>) -> Markup {
                 }
                 @if let Some(site_url) = d.games_guide_site_url {
                     (super::games_guide::rust_share(site_url, d.projects))
+                }
+                @if let Some(site_url) = d.frameworks_guide_site_url {
+                    (super::frameworks_guide::chooser(site_url, d.projects))
                 }
                 @if let Some(site_url) = d.document_guide_site_url {
                     (super::document_guide::workflows(site_url, d.projects))

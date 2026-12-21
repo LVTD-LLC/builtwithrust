@@ -2057,3 +2057,70 @@ async fn physical_job_schema_uses_structured_addresses() {
         }
     }
 }
+
+// The Frameworks chooser is canonical-only, links only published listings and stays cached.
+#[tokio::test]
+async fn frameworks_category_chooser_is_scoped_cached_and_dated() {
+    let (_state, app, _dir) = app().await;
+    for slug in ["leptos", "sqlpage", "tauri", "bevy"] {
+        let mut project = sample_project(slug);
+        project["category"] = json!("frameworks");
+        project["category_name"] = json!("Frameworks");
+        assert_eq!(send(&app, admin_json("POST", "/api/admin/projects", project)).await.0, StatusCode::OK);
+    }
+    let (status, headers, body) = send(&app, get("/categories/frameworks")).await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(body.contains("<title>Rust frameworks for web, desktop and games — Built with Rust</title>"));
+    assert!(body.contains("what you write in it, what it is built on"));
+    assert!(body.contains("rel=\"canonical\" href=\"http://test.local/categories/frameworks\""));
+    assert_eq!(body.matches("<h1>").count(), 1);
+    for id in [
+        "rust-frameworks",
+        "rust-frameworks-web",
+        "rust-frameworks-no-rust",
+        "rust-frameworks-desktop",
+        "rust-frameworks-games",
+        "rust-frameworks-not-listed",
+    ] {
+        assert!(body.contains(&format!("id=\"{id}\"")), "missing section {id}");
+    }
+    assert!(!body.contains("href=\"/projects/dioxus\""), "unlisted frameworks are not linked");
+    for slug in ["leptos", "sqlpage", "tauri", "bevy"] {
+        assert!(body.contains(&format!("href=\"/projects/{slug}\" data-ph-capture-attribute-bwr-action=\"project_open\" data-ph-capture-attribute-bwr-project=\"{slug}\" data-ph-capture-attribute-bwr-surface=\"frameworks_chooser\"")));
+    }
+    assert!(body.contains("You write SQL"));
+    assert!(body.contains("href=\"https://github.com/tokio-rs/axum\""));
+    assert!(body.find("id=\"projects\"").unwrap() < body.find("id=\"rust-frameworks\"").unwrap());
+    let schema: Value = body
+        .split("<script type=\"application/ld+json\">")
+        .skip(1)
+        .map(|part| serde_json::from_str::<Value>(part.split("</script>").next().unwrap()).unwrap())
+        .find(|s| s["@id"] == "http://test.local/categories/frameworks#rust-frameworks")
+        .unwrap();
+    assert_eq!(schema["dateModified"], "2026-12-21");
+    let conditional = Request::get("/categories/frameworks")
+        .header(header::IF_NONE_MATCH, &headers[header::ETAG])
+        .body(Body::empty())
+        .unwrap();
+    assert_eq!(send(&app, conditional).await.0, StatusCode::NOT_MODIFIED);
+    for filtered in [
+        "/categories/frameworks?sort=name",
+        "/categories/frameworks?q=leptos",
+        "/?category=frameworks",
+        "/",
+        "/categories/games",
+    ] {
+        let (_, _, body) = send(&app, get(filtered)).await;
+        assert!(!body.contains("id=\"rust-frameworks\""), "{filtered}");
+        assert!(!body.contains("Rust frameworks for web, desktop and games — Built with Rust"), "{filtered}");
+    }
+    for slug in ["tauri", "bevy"] {
+        let mut project = sample_project(slug);
+        project["category"] = json!("frameworks");
+        project["published"] = json!(false);
+        assert_eq!(send(&app, admin_json("POST", "/api/admin/projects", project)).await.0, StatusCode::OK);
+    }
+    let (_, _, body) = send(&app, get("/categories/frameworks")).await;
+    assert!(!body.contains("href=\"/projects/tauri\""), "unpublishing purges the chooser");
+    assert!(!body.contains("id=\"rust-frameworks\""), "two frameworks are not a chooser");
+}
