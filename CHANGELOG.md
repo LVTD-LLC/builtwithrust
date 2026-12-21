@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-21
+
+- Publish structured JobPosting addresses for verified physical locations, including multiple offices. Keep ambiguous listings visible without emitting an incomplete JobPosting.
+
 ## 2026-12-20
 
 - Answer "games made with Rust" on the Games category: a section below the project list sorts the listed games into original Rust games, classic games rebuilt in Rust (and which need your own game files), emulators, and tools for players, with each repository's language share and latest release checked on December 20, 2026. It also explains that Facepunch's Rust is a Unity game moving to a .NET engine, not a Rust-language game. New title and description for the Games category's first page.

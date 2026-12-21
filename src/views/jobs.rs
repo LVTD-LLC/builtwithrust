@@ -190,6 +190,77 @@ fn applicant_country(region: &str) -> Option<&'static str> {
     }
 }
 
+// Parse only known office formats. A bare city, a time zone or a remote
+// eligibility string is not enough evidence for an office country.
+fn office_place(raw: &str) -> Option<serde_json::Value> {
+    use serde_json::json;
+    const STATES: &str = "AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY";
+    let parts: Vec<_> = raw.trim().split(',').map(str::trim).collect();
+    if parts.iter().any(|s| s.is_empty() || s.contains(['(', ')', '/', ';'])) {
+        return None;
+    }
+    let is_state = |s: &str| STATES.split_whitespace().any(|state| state == s);
+    let country = |s: &str| match s {
+        "US" | "USA" | "United States" => Some("US"),
+        "UK" | "United Kingdom" => Some("GB"),
+        "Czech Republic" => Some("CZ"),
+        _ => isocountry::CountryCode::iter().find(|c| c.name().eq_ignore_ascii_case(s)).map(|c| c.alpha2()),
+    };
+    let (last, rest) = parts.split_last()?;
+    let (code, fields) =
+        if !rest.is_empty() && is_state(last) { ("US", parts.as_slice()) } else { (country(last)?, rest) };
+    let mut address = json!({"@type":"PostalAddress","addressCountry":code});
+    match fields {
+        [] => {}
+        [city] if !city.eq_ignore_ascii_case("remote") => address["addressLocality"] = json!(city),
+        [city, region] | [_, city, region] => {
+            if let [street, _, _] = fields {
+                if !street.starts_with(|c: char| c.is_ascii_digit()) {
+                    return None;
+                }
+                address["streetAddress"] = json!(street);
+            }
+            address["addressLocality"] = json!(city);
+            if code == "US"
+                && let Some((state, zip)) = region.split_once(' ')
+                && is_state(state)
+                && zip.len() == 5
+                && zip.bytes().all(|b| b.is_ascii_digit())
+            {
+                address["addressRegion"] = json!(state);
+                address["postalCode"] = json!(zip);
+            } else {
+                address["addressRegion"] = json!(region);
+            }
+        }
+        _ => return None,
+    }
+    Some(json!({"@type":"Place","address":address}))
+}
+
+fn office_locations(location: &str) -> Option<serde_json::Value> {
+    let location = location.trim();
+    let location = location
+        .split_once(" (or ")
+        .filter(|(_, s)| s.ends_with(')') && s.contains("remote"))
+        .map_or(location, |(office, _)| office);
+    let locations = location
+        .strip_suffix(')')
+        .and_then(|s| s.split_once(" (also "))
+        .map_or_else(|| location.to_owned(), |(a, b)| format!("{a};{b}"));
+    let mut places: Vec<_> = locations
+        .split(';')
+        .flat_map(|s| s.split(" / "))
+        .flat_map(|s| s.split(" or "))
+        .filter_map(office_place)
+        .collect();
+    match places.len() {
+        0 => None,
+        1 => places.pop(),
+        _ => Some(places.into()),
+    }
+}
+
 fn job_schema(j: &Job, base: &str) -> Markup {
     use serde_json::json;
     let mut posting = json!({"@context":"https://schema.org","@type":"JobPosting","title":j.title,"description":j.description,"datePosted":j.posted_at,"url":format!("{base}/jobs/{}",j.slug),"hiringOrganization":{"@type":"Organization","name":j.company}});
@@ -225,8 +296,10 @@ fn job_schema(j: &Job, base: &str) -> Markup {
         };
         posting["applicantLocationRequirements"] = json!({"@type":"Country","name":country});
         posting["jobLocationType"] = json!("TELECOMMUTE");
-    } else if let Some(loc) = &j.location {
-        posting["jobLocation"] = json!({"@type":"Place","address":loc});
+    } else if let Some(places) = j.location.as_deref().and_then(office_locations) {
+        posting["jobLocation"] = places;
+    } else {
+        return html! {};
     }
     schema(posting)
 }
