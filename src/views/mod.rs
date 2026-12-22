@@ -169,6 +169,7 @@ pub fn layout(state: &AppState, page: Page<'_>) -> Markup {
                             span class="traffic-count" title="Pageviews measured by PostHog" { (count) " " (if count == 1 { "view" } else { "views" }) " in the last 24 hours" }
                         }
                         a href="/privacy" { "Privacy" }
+                        a href="/terms" { "Terms" }
 
                     }
                 }

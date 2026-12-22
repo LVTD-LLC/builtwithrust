@@ -385,6 +385,58 @@ pub async fn robots(State(state): State<SharedState>) -> Response {
     resp
 }
 
+/// `/llms.txt`: a plain-text map of the site for AI assistants, following
+/// the llmstxt.org layout. Categories come from the catalog, so it is cached
+/// like every other public page and rebuilt after a purge.
+pub async fn llms_txt(State(state): State<SharedState>, headers: HeaderMap) -> Result<Response, AppError> {
+    if let Some(hit) = state.cache.get("/llms.txt") {
+        return Ok(hit.respond(&headers));
+    }
+    let base = &state.cfg.site_url;
+    let categories = db::categories_with_counts(&state.pool).await?;
+    let total: i64 = categories.iter().map(|c| c.count).sum();
+    let mut out = String::with_capacity(4096);
+    out.push_str("# Built with Rust\n\n");
+    out.push_str("> A curated directory of real websites, apps and tools built with Rust. Each project page says what the product does, who built it, its license and which crates it uses. The site is itself built with Rust.\n\n");
+    out.push_str(&format!(
+        "The directory lists {total} projects. Every listing is reviewed before it is published. Browsing and submitting are free; featured placements are paid and labeled.\n\n"
+    ));
+    out.push_str("## Directory\n\n");
+    out.push_str(&format!("- [All projects]({base}/): search and filter by category, crate, license and stars\n"));
+    out.push_str(&format!("- [Categories]({base}/categories): every category with its project count\n"));
+    out.push_str(&format!(
+        "- [Project pages]({base}/sitemap.xml): one page per project at `/projects/{{slug}}`, listed in the sitemap\n"
+    ));
+    out.push_str("\n## Categories\n\n");
+    for c in &categories {
+        let noun = if c.count == 1 { "project" } else { "projects" };
+        out.push_str(&format!("- [{}]({base}/categories/{}): {} {noun} built with Rust\n", c.name, c.slug, c.count));
+    }
+    out.push_str("\n## Guides\n\n");
+    out.push_str(&format!("- [All guides]({base}/guides): tested, dated guides to Rust tools\n"));
+    for (slug, title, updated, summary) in crate::views::guides::GUIDES {
+        out.push_str(&format!("- [{title}]({base}/guides/{slug}): {summary} Updated {updated}.\n"));
+    }
+    out.push_str("\n## Jobs\n\n");
+    out.push_str(&format!(
+        "- [Rust jobs]({base}/jobs): current Rust job postings, each linking to the employer's own page\n"
+    ));
+    out.push_str("\n## Feeds\n\n");
+    for (name, what) in
+        [("projects", "newly listed projects"), ("guides", "new and updated guides"), ("jobs", "new job postings")]
+    {
+        out.push_str(&format!("- [{name} RSS]({base}/feeds/{name}.xml): {what}\n"));
+    }
+    out.push_str("\n## Optional\n\n");
+    out.push_str(&format!("- [Submit a project]({base}/submit): a web form; submissions are reviewed by an editor\n"));
+    out.push_str(&format!("- [Terms]({base}/terms)\n"));
+    out.push_str(&format!("- [Privacy]({base}/privacy)\n"));
+    out.push_str("- [Source code](https://github.com/LVTD-LLC/builtwithrust): MIT licensed\n");
+    let entry =
+        state.cache.insert("/llms.txt".into(), Bytes::from(out), "text/plain; charset=utf-8", "public, no-cache");
+    Ok(entry.respond(&headers))
+}
+
 pub async fn feed(
     State(state): State<SharedState>,
     axum::extract::Path(feed): axum::extract::Path<String>,

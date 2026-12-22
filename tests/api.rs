@@ -190,7 +190,9 @@ async fn shiprust_is_featured_without_a_paid_campaign() {
 async fn public_pages_render() {
     let (_state, app, _dir) = app().await;
     assert_eq!(send(&app, get("/feature")).await.0, StatusCode::NOT_FOUND);
-    for path in ["/", "/categories", "/submit", "/sitemap.xml", "/robots.txt", "/healthz"] {
+    for path in
+        ["/", "/categories", "/submit", "/terms", "/privacy", "/llms.txt", "/sitemap.xml", "/robots.txt", "/healthz"]
+    {
         let (status, _, _) = send(&app, get(path)).await;
         assert_eq!(status, StatusCode::OK, "{path}");
     }
@@ -2140,4 +2142,32 @@ async fn frameworks_category_chooser_is_scoped_cached_and_dated() {
     let (_, _, body) = send(&app, get("/categories/frameworks")).await;
     assert!(!body.contains("href=\"/projects/tauri\""), "unpublishing purges the chooser");
     assert!(!body.contains("id=\"rust-frameworks\""), "two frameworks are not a chooser");
+}
+
+#[tokio::test]
+async fn terms_page_and_llms_txt_describe_the_site() {
+    let (_state, app, _dir) = app().await;
+    let (status, _, terms) = send(&app, get("/terms")).await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(terms.contains("<h1>Terms</h1>"));
+    assert!(terms.contains("Featured placement"));
+    let (_, _, home) = send(&app, get("/")).await;
+    assert!(home.contains(r#"<a href="/terms">Terms</a>"#));
+
+    send(
+        &app,
+        admin_json(
+            "POST",
+            "/api/admin/projects",
+            json!({"name": "Llms Probe", "tagline": "Probe.", "website_url": "https://probe.example", "category": "llms-probe-cat", "category_name": "Probe Cat"}),
+        ),
+    )
+    .await;
+    let (status, headers, llms) = send(&app, get("/llms.txt")).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(headers.get("content-type").unwrap(), "text/plain; charset=utf-8");
+    assert!(llms.starts_with("# Built with Rust\n\n> "));
+    assert!(llms.contains("- [Probe Cat](http://test.local/categories/llms-probe-cat): 1 project built with Rust"));
+    assert!(llms.contains("- [Terms](http://test.local/terms)"));
+    assert!(llms.contains("(http://test.local/guides/self-hosted-rust-apps)"));
 }
