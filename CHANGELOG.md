@@ -2,6 +2,7 @@
 
 ## 2026-12-22
 
+- Redesigned project pages with a repository Rust meter, linked reading list, and responsive project details.
 - Answer "is it written in Rust?" on project pages with the listed repository's own numbers: Rust's share of the code and the next largest languages, read from GitHub by the existing daily sync, plus a "Rust code" row in the facts panel. Repositories that are under half Rust get the share with a note that the count covers the whole repository, and release-only repositories show nothing. The repository link is underlined like other in-text links.
 - Refresh stars, forks and the latest default-branch commit from GitHub inside the app: a background task works through every listing with a GitHub repository about once a day and follows GitHub's rate-limit headers (`GITHUB_API_TOKEN` is optional and raises the limit; `GITHUB_SYNC=off` disables it). Cards and project pages show forks and the last commit date. `POST /api/admin/github/sync` refreshes one listing now or requeues all of them, and `/api/admin/stats` reports sync progress. An editor re-posting a listing no longer overwrites a synced star count.
 - Sort the directory by "Most forked" or "Recently updated" and filter by fork count or by latest commit (last 30 days, 6 months, year).

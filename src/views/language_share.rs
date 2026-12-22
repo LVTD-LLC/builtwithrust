@@ -58,9 +58,12 @@ pub fn section(p: &Project) -> Markup {
         .collect();
     let (largest, largest_share) = &shares[0];
     html! {
-        section class="task-guide prose language-share" aria-labelledby="written-in-rust" {
+        section class="language-share" aria-labelledby="written-in-rust" {
             h2 id="written-in-rust" {
                 @if rust >= 50.0 { "Is " (p.name) " written in Rust?" } @else { "How much of the " (p.name) " repository is Rust?" }
+            }
+            svg class="rust-meter" viewBox="0 0 100 1" preserveAspectRatio="none" aria-hidden="true" {
+                rect width=(rust) height="1" fill="currentColor" {}
             }
             p {
                 @if rust >= 90.0 { "Yes. " } @else if rust >= 50.0 { "Mostly. " }
@@ -80,11 +83,14 @@ pub fn section(p: &Project) -> Markup {
                     " The count covers the whole repository, which can include tests, a frontend or other projects, so it is not a measure of " (p.name) " alone."
                 }
             }
-            p class="small muted" {
-                "GitHub’s own count, in bytes of code. It skips files it recognises as vendored, generated or documentation."
-                @if let (Some(at), Some(date)) = (&p.github_synced_at, p.github_synced_date()) {
-                    " Read " time datetime=(at) { (date) } "."
+            details {
+                summary {
+                    "How GitHub counts code"
+                    @if let (Some(at), Some(date)) = (&p.github_synced_at, p.github_synced_date()) {
+                        span { "Updated " time datetime=(at) { (date) } }
+                    }
                 }
+                p { "GitHub counts bytes of code, excluding files it identifies as vendored, generated or documentation." }
             }
         }
     }
