@@ -33,6 +33,7 @@ pub fn router(state: SharedState) -> Router {
         .route("/newsletter", get(newsletter::form).post(newsletter::subscribe))
         .route("/newsletter/thanks", get(newsletter::thanks))
         .route("/privacy", get(privacy))
+        .route("/terms", get(terms))
         .route("/jobs", get(pages::jobs))
         .route("/jobs/{slug}", get(pages::job))
         .route("/categories", get(pages::categories))
@@ -66,6 +67,7 @@ pub fn router(state: SharedState) -> Router {
         .route("/feeds/{feed}", get(api::feed))
         .route("/sitemap.xml", get(api::sitemap))
         .route("/robots.txt", get(api::robots))
+        .route("/llms.txt", get(api::llms_txt))
         .route(
             &format!("/{}.txt", include_str!("../../indexnow-key.txt").trim()),
             get(|| async { include_str!("../../indexnow-key.txt") }),
@@ -203,6 +205,36 @@ impl<S: Send + Sync> FromRequestParts<S> for ClientIp {
 pub fn ip_hash(ip: &str) -> String {
     use sha2::{Digest, Sha256};
     hex::encode(&Sha256::digest(format!("bwr:{ip}").as_bytes())[..12])
+}
+
+async fn terms(
+    axum::extract::State(state): axum::extract::State<SharedState>,
+    headers: HeaderMap,
+) -> Result<Response, AppError> {
+    cached_html(&state, &headers, "terms".into(), || async {
+        Ok(page(&state, "Terms", "The terms for using Built with Rust, submitting a project and paying for featured placement.", "/terms", maud::html! {
+            h1 { "Terms" }
+            p class="muted small" { "Last updated December 22, 2026" }
+            p { "Built with Rust is a directory of websites, apps and tools made with Rust, run by Rasul Kireev. By using the site you agree to these terms." }
+            h2 { "Using the site" }
+            p { "Browsing is free and needs no account. Listings, guides and job postings are provided for information. We check them when they are published, but projects change, so confirm details such as licenses, pricing and job terms with the project or employer before relying on them." }
+            p { "Do not use the site to break the law, to interfere with its operation, or to submit spam or misleading information. The " code { "/api/" } " paths are not a public API." }
+            h2 { "Submitting a project" }
+            p { "Anyone can submit a project. Only submit information you are allowed to share. Every submission is reviewed, and we decide what is listed. We may edit a listing for accuracy and style, decline a submission, or remove a listing at any time." }
+            p { "If you give an email address with a submission, we use it only to tell you about that submission." }
+            h2 { "Featured placement" }
+            p { "Featuring a project or a job is optional and paid once through Stripe at the price shown before checkout. Featured placement lasts 7 days and is labeled as featured. Payment does not buy a listing, a review outcome or a position in the unpaid results." }
+            p { "Placement for a project starts once the submission is approved and paid. If a paid submission is rejected, the payment is refunded." }
+            h2 { "Content and names" }
+            p { "Project names, logos and trademarks belong to their owners and are shown to identify the projects. A listing is not an endorsement by us, or of us by the project. Links lead to sites we do not control." }
+            p { "The site's source code is published under the MIT license at " a href="https://github.com/LVTD-LLC/builtwithrust" rel="noopener" { "github.com/LVTD-LLC/builtwithrust" } "." }
+            h2 { "No warranty" }
+            p { "The site is provided as is, without warranties of any kind. To the extent the law allows, we are not liable for losses that result from using the site or from relying on its content." }
+            h2 { "Changes and contact" }
+            p { "We may update these terms; the date above shows the latest version. How we handle data is described on the " a href="/privacy" { "privacy page" } "." }
+            p { "Questions, corrections or removal requests: " a href="mailto:rasul@builtwithrust.com" { "rasul@builtwithrust.com" } }
+        }))
+    }).await
 }
 
 async fn privacy(

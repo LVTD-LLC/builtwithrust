@@ -2,6 +2,8 @@
 
 ## 2026-12-22
 
+- Add a Terms page at `/terms` (using the site, submitting a project, paid featured placement and refunds, content and names, no warranty), linked from the footer next to Privacy.
+- Add `/llms.txt`: a plain-text map of the site for AI assistants with the current categories and project counts, guides, jobs, feeds and policy pages.
 - Publish a guide to self-hosted Rust apps: 12 servers (Vaultwarden, RustiCal, Atuin, Dufs, Garage, wastebin, Rustypaste, Rustpad, Kanidm, Tuwunel, Meilisearch, SQLPage) with memory measured idle and after a scripted task, what each needs before you install it, why Vaultwarden's Alpine image kept about twice the memory of the default Debian image in our test, and where slow writes caused errors. Linked from the guides list, the homepage, the Infrastructure category and the 12 listings.
 
 ## 2026-12-21
