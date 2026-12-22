@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-22
+
+- Publish a guide to self-hosted Rust apps: 12 servers (Vaultwarden, RustiCal, Atuin, Dufs, Garage, wastebin, Rustypaste, Rustpad, Kanidm, Tuwunel, Meilisearch, SQLPage) with memory measured idle and after a scripted task, what each needs before you install it, why Vaultwarden's Alpine image kept about twice the memory of the default Debian image in our test, and where slow writes caused errors. Linked from the guides list, the homepage, the Infrastructure category and the 12 listings.
+
 ## 2026-12-21
 
 - Answer "which Rust framework should I use" on the Frameworks category: a section below the project list sorts the ten listed frameworks by what you build (web apps and backends, apps where you write SQL or TypeScript on a Rust server, desktop and mobile apps, games), with what you write in each, what it is built on and its latest release, checked on December 21, 2026. It also points to Axum, Actix Web and Rocket, which several listings are built on. New title and description for the Frameworks category's first page.

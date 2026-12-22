@@ -305,6 +305,9 @@ pub fn show(
             @if p.slug == "uv" {
                 p { a href="/guides/uv-lock-check-vs-sync" { "When to use uv lock --check, sync --locked or sync --frozen" } }
             }
+            @if super::self_hosted_guide::APPS.contains(&p.slug.as_str()) {
+                p { a href="/guides/self-hosted-rust-apps" { "Planning to host it yourself? See memory use and setup needs for 12 Rust servers, including " (p.name) } }
+            }
             @if p.slug == "vaultwarden" {
                 p { a href="/guides/vaultwarden-backup-restore" { "What a Vaultwarden backup must include, and how to check a restore before you need it" } }
             }

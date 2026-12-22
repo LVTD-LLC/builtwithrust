@@ -255,6 +255,10 @@ pub fn home(d: HomeData<'_>) -> Markup {
                         }
                     }
                     (file_sharing_workflow_links(site_url, d.projects))
+                    p id="self-hosted-discovery" class="guide-note" {
+                        "Hosting one of these yourself? "
+                        a href="/guides/self-hosted-rust-apps" { "See measured memory and setup needs for 12 Rust servers →" }
+                    }
                 }
                 @if let Some(site_url) = d.design_guide_site_url {
                     (super::design_guide::handoffs(site_url, d.projects))
@@ -283,6 +287,10 @@ pub fn home(d: HomeData<'_>) -> Markup {
             (newsletter_form(newsletter, None, ""))
         }
         @if d.query.is_none() && d.active_category.is_none() && d.browse.is_default() {
+            section class="task-guide prose" aria-labelledby="self-hosted-home-title" {
+                h2 id="self-hosted-home-title" { "Which Rust apps can you host yourself?" }
+                p { a href="/guides/self-hosted-rust-apps" { "Compare 12 self-hosted servers by job, setup and measured memory →" } }
+            }
             section class="task-guide prose" aria-labelledby="ripgrep-home-title" {
                 h2 id="ripgrep-home-title" { "Why did ripgrep miss a file?" }
                 p { a href="/guides/ripgrep-hidden-ignored-files" { "Check which paths ripgrep searches before changing your pattern →" } }
