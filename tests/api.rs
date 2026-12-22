@@ -629,8 +629,8 @@ async fn sitemap_preserves_full_modification_timestamp() {
     let (status, _, _) =
         send(&router, admin_json("POST", "/api/admin/projects", sample_project("timestamp-check"))).await;
     assert_eq!(status, StatusCode::OK);
-    let projects = db::published_slugs(&state.pool).await.unwrap();
-    let (_, updated) = projects.iter().find(|(slug, _)| slug == "timestamp-check").unwrap();
+    let project = db::project_by_slug(&state.pool, "timestamp-check").await.unwrap().unwrap();
+    let updated = &project.updated_at;
     assert!(updated.contains('T'));
     let (status, _, body) = send(&router, get("/sitemap.xml")).await;
     assert_eq!(status, StatusCode::OK);

@@ -76,6 +76,9 @@ pub struct Project {
     pub forks: Option<i64>,
     /// Latest commit on the repository's default branch, RFC3339 UTC.
     pub last_commit_at: Option<String>,
+    /// Bytes of code per language on GitHub, largest first: `[["Rust",1234],…]`.
+    #[serde(serialize_with = "serialize_languages")]
+    pub languages: Option<String>,
     #[serde(skip)]
     pub github_pushed_at: Option<String>,
     pub github_synced_at: Option<String>,
@@ -108,8 +111,24 @@ impl Project {
 
     /// Latest default-branch commit as a calendar date, e.g. `Dec 20, 2026`.
     pub fn last_commit_date(&self) -> Option<String> {
-        let at = OffsetDateTime::parse(self.last_commit_at.as_deref()?, &Rfc3339).ok()?;
-        at.format(time::macros::format_description!("[month repr:short] [day padding:none], [year]")).ok()
+        calendar_date(self.last_commit_at.as_deref()?)
+    }
+
+    /// Language shares of the GitHub repository in percent, largest first.
+    /// Empty when GitHub has not been read or reports no code.
+    pub fn language_shares(&self) -> Vec<(String, f64)> {
+        let bytes: Vec<(String, i64)> =
+            self.languages.as_deref().and_then(|raw| serde_json::from_str(raw).ok()).unwrap_or_default();
+        let total: i64 = bytes.iter().map(|(_, n)| n).sum();
+        if total <= 0 {
+            return Vec::new();
+        }
+        bytes.into_iter().map(|(name, n)| (name, n as f64 * 100.0 / total as f64)).collect()
+    }
+
+    /// When GitHub was last read, as a calendar date.
+    pub fn github_synced_date(&self) -> Option<String> {
+        calendar_date(self.github_synced_at.as_deref()?)
     }
 
     pub fn domain(&self) -> String {
@@ -134,6 +153,16 @@ impl Project {
         let sep = if self.website_url.contains('?') { '&' } else { '?' };
         format!("{}{sep}ref=builtwithrust.com", self.website_url)
     }
+}
+
+fn calendar_date(at: &str) -> Option<String> {
+    let at = OffsetDateTime::parse(at, &Rfc3339).ok()?;
+    at.format(time::macros::format_description!("[month repr:short] [day padding:none], [year]")).ok()
+}
+
+/// Real JSON in admin responses instead of JSON inside a string.
+fn serialize_languages<S: serde::Serializer>(raw: &Option<String>, s: S) -> Result<S::Ok, S::Error> {
+    raw.as_deref().and_then(|raw| serde_json::from_str::<serde_json::Value>(raw).ok()).serialize(s)
 }
 
 #[derive(Debug, Clone, Serialize, FromRow)]
@@ -379,7 +408,7 @@ macro_rules! project_select {
     ($tail:literal) => {
         concat!(
             "SELECT p.id, p.slug, p.name, p.tagline, p.description, p.website_url, p.repo_url, ",
-            "p.logo_url, p.stars, p.forks, p.last_commit_at, p.github_pushed_at, p.github_synced_at, p.github_sync_error, p.license, p.stack, p.category_id, p.verified, p.published, ",
+            "p.logo_url, p.stars, p.forks, p.last_commit_at, p.languages, p.github_pushed_at, p.github_synced_at, p.github_sync_error, p.license, p.stack, p.category_id, p.verified, p.published, ",
             "(pf.project_slug IS NOT NULL) AS permanently_featured, p.featured_until, p.created_at, p.updated_at, c.slug AS category_slug, c.name AS category_name ",
             "FROM projects p LEFT JOIN categories c ON c.id = p.category_id ",
             "LEFT JOIN permanent_features pf ON pf.project_slug = p.slug ",
@@ -436,11 +465,9 @@ pub async fn all_projects(pool: &Pool) -> sqlx::Result<Vec<Project>> {
     sqlx::query_as::<_, Project>(project_select!("ORDER BY p.updated_at DESC")).fetch_all(pool).await
 }
 
-pub async fn published_slugs(pool: &Pool) -> sqlx::Result<Vec<(String, String)>> {
-    let rows = sqlx::query!(r#"SELECT slug, updated_at FROM projects WHERE published = 1 ORDER BY slug"#)
-        .fetch_all(pool)
-        .await?;
-    Ok(rows.into_iter().map(|r| (r.slug, r.updated_at)).collect())
+/// Every published project in slug order (sitemap).
+pub async fn published_projects(pool: &Pool) -> sqlx::Result<Vec<Project>> {
+    sqlx::query_as::<_, Project>(project_select!("WHERE p.published = 1 ORDER BY p.slug")).fetch_all(pool).await
 }
 
 pub async fn project_count(pool: &Pool) -> sqlx::Result<i64> {
@@ -483,6 +510,7 @@ pub async fn upsert_project(pool: &Pool, input: &ProjectInput) -> anyhow::Result
                           THEN projects.stars ELSE excluded.stars END,
              forks = CASE WHEN projects.repo_url IS excluded.repo_url THEN projects.forks END,
              last_commit_at = CASE WHEN projects.repo_url IS excluded.repo_url THEN projects.last_commit_at END,
+             languages = CASE WHEN projects.repo_url IS excluded.repo_url THEN projects.languages END,
              github_pushed_at = CASE WHEN projects.repo_url IS excluded.repo_url THEN projects.github_pushed_at END,
              github_synced_at = CASE WHEN projects.repo_url IS excluded.repo_url THEN projects.github_synced_at END,
              github_sync_error = CASE WHEN projects.repo_url IS excluded.repo_url THEN projects.github_sync_error END,
@@ -536,12 +564,13 @@ pub async fn next_github_due(pool: &Pool, cutoff: &str) -> sqlx::Result<Option<P
 /// `lastmod`, and a daily star count is not a content change.
 pub async fn save_github_facts(pool: &Pool, id: i64, facts: &crate::github::Facts) -> sqlx::Result<()> {
     sqlx::query(
-        "UPDATE projects SET stars = ?, forks = ?, last_commit_at = ?, github_pushed_at = ?, \
+        "UPDATE projects SET stars = ?, forks = ?, last_commit_at = ?, languages = ?, github_pushed_at = ?, \
          github_synced_at = ?, github_sync_error = NULL WHERE id = ?",
     )
     .bind(facts.stars)
     .bind(facts.forks)
     .bind(&facts.last_commit_at)
+    .bind(&facts.languages)
     .bind(&facts.pushed_at)
     .bind(now())
     .bind(id)
