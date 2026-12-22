@@ -295,7 +295,9 @@ pub async fn sitemap(State(state): State<SharedState>, headers: HeaderMap) -> Re
     for c in db::categories_with_counts(&state.pool).await? {
         xml.push_str(&format!("<url><loc>{base}/categories/{}</loc></url>", c.slug));
     }
-    for (slug, updated) in db::published_slugs(&state.pool).await? {
+    for project in db::published_projects(&state.pool).await? {
+        let has_language_answer = crate::views::language_share::has_answer(&project);
+        let (slug, updated) = (project.slug, project.updated_at);
         // These listings gained editorial links or metadata; preserve newer catalog edits.
         let updated = if slug == "octasine" {
             updated.max("2026-11-23T00:00:00Z".to_string())
@@ -359,6 +361,11 @@ pub async fn sitemap(State(state): State<SharedState>, headers: HeaderMap) -> Re
             updated.max("2026-10-14T00:00:00Z".to_string())
         } else if matches!(slug.as_str(), "zed" | "lapce" | "rustpad") {
             updated.max("2026-10-29T00:00:00Z".to_string())
+        } else {
+            updated
+        };
+        let updated = if has_language_answer {
+            updated.max(crate::views::language_share::PUBLISHED.to_string())
         } else {
             updated
         };

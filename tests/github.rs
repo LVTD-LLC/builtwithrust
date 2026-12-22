@@ -26,9 +26,13 @@ struct Repo {
     commit_at: &'static str,
 }
 
+/// Languages the stand-in reports for a repository not listed in `Fake::languages`.
+const LANGUAGES: &str = r#"{"CSS":10,"Rust":1000}"#;
+
 #[derive(Default)]
 struct Fake {
     repos: Mutex<HashMap<String, Repo>>,
+    languages: Mutex<HashMap<String, Value>>,
     /// Every request path, in order.
     calls: Mutex<Vec<String>>,
     /// Authorization headers seen.
@@ -67,11 +71,21 @@ async fn commits(
     }
 }
 
+async fn languages(
+    State(fake): State<Arc<Fake>>,
+    Path((owner, name)): Path<(String, String)>,
+) -> axum::response::Response {
+    fake.calls.lock().unwrap().push(format!("/repos/{owner}/{name}/languages"));
+    let known = fake.languages.lock().unwrap().get(&format!("{owner}/{name}")).cloned();
+    Json(known.unwrap_or_else(|| serde_json::from_str(LANGUAGES).unwrap())).into_response()
+}
+
 async fn app(token: Option<&str>) -> (SharedState, Router, Arc<Fake>, tempfile::TempDir) {
     let fake = Arc::new(Fake::default());
     let server = Router::new()
         .route("/repos/{owner}/{name}", get(repo))
         .route("/repos/{owner}/{name}/commits", get(commits))
+        .route("/repos/{owner}/{name}/languages", get(languages))
         .with_state(fake.clone());
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let api_url = format!("http://{}", listener.local_addr().unwrap());
@@ -201,7 +215,7 @@ async fn editor_snapshots_do_not_regress_synced_stars_but_a_new_repository_reset
 
     let moved = add(&router, listing("tool", Some("https://github.com/acme/other"), Some(7))).await;
     assert_eq!(moved["stars"], 7, "a different repository starts from the editor's number");
-    for field in ["forks", "last_commit_at", "github_synced_at", "github_sync_error"] {
+    for field in ["forks", "last_commit_at", "languages", "github_synced_at", "github_sync_error"] {
         assert!(moved[field].is_null(), "{field} must reset");
     }
 }
@@ -215,16 +229,19 @@ async fn unchanged_repositories_cost_one_request() {
     );
     add(&router, listing("tool", Some("https://github.com/acme/tool"), None)).await;
     sync(&router, "tool").await;
-    assert_eq!(*fake.calls.lock().unwrap(), ["/repos/acme/tool", "/repos/acme/tool/commits"]);
+    assert_eq!(
+        *fake.calls.lock().unwrap(),
+        ["/repos/acme/tool", "/repos/acme/tool/commits", "/repos/acme/tool/languages"]
+    );
 
-    // Stars moved, nothing pushed: the commit date is reused.
+    // Stars moved, nothing pushed: the commit date and languages are reused.
     fake.repos.lock().unwrap().get_mut("acme/tool").unwrap().stars = 11;
     let (_, result) = sync(&router, "tool").await;
     assert_eq!(result["project"]["stars"], 11);
     assert_eq!(result["project"]["last_commit_at"], "2026-10-31T00:00:00Z");
-    assert_eq!(fake.calls.lock().unwrap().len(), 3);
+    assert_eq!(fake.calls.lock().unwrap().len(), 4);
 
-    // A push asks for the new head commit.
+    // A push asks for the new head commit and languages.
     {
         let mut repos = fake.repos.lock().unwrap();
         let r = repos.get_mut("acme/tool").unwrap();
@@ -233,7 +250,7 @@ async fn unchanged_repositories_cost_one_request() {
     }
     let (_, result) = sync(&router, "tool").await;
     assert_eq!(result["project"]["last_commit_at"], "2026-12-02T00:00:00Z");
-    assert_eq!(fake.calls.lock().unwrap().len(), 5);
+    assert_eq!(fake.calls.lock().unwrap().len(), 7);
 }
 
 #[tokio::test]
@@ -348,4 +365,95 @@ async fn pagination_links_keep_the_new_filters() {
         "{}",
         &body[body.find("pagination").unwrap_or(0)..]
     );
+}
+
+/// The answer block of a listing page, with tags removed.
+fn answer(body: &str) -> Option<String> {
+    let block = body.split(r#"aria-labelledby="written-in-rust""#).nth(1)?.split("</section>").next()?;
+    let mut text = String::new();
+    let mut tag = true; // the split left the end of the <section> tag
+    for c in block.chars() {
+        match c {
+            '<' => tag = true,
+            '>' => tag = false,
+            c if !tag => text.push(c),
+            _ => {}
+        }
+    }
+    Some(text)
+}
+
+#[tokio::test]
+async fn listing_pages_say_how_much_of_the_repository_is_rust() {
+    let (state, router, fake, _dir) = app(None).await;
+    let cases = [
+        (
+            "pure",
+            json!({ "Rust": 1000 }),
+            Some("Is pure written in Rust?Yes. Rust is 100% of the code in the acme/pure repository."),
+        ),
+        (
+            "nearly",
+            json!({ "Shell": 27, "Rust": 972, "Nix": 1 }),
+            Some(
+                "Is nearly written in Rust?Yes. Rust is 97.2% of the code in the acme/nearly repository. The next largest is Shell (2.7%).",
+            ),
+        ),
+        (
+            "mostly",
+            json!({ "CSS": 100, "TypeScript": 200, "Rust": 700 }),
+            Some(
+                "Is mostly written in Rust?Mostly. Rust is 70% of the code in the acme/mostly repository. The next largest are TypeScript (20%) and CSS (10%).",
+            ),
+        ),
+        (
+            "monorepo",
+            json!({ "Rust": 170, "JavaScript": 455, "TypeScript": 375 }),
+            Some(
+                "How much of the monorepo repository is Rust?Rust is 17% of the code in the acme/monorepo repository, where JavaScript is the largest language at 45.5%. The count covers the whole repository",
+            ),
+        ),
+        // Release-only and wrapper repositories say nothing about the application.
+        ("releases", json!({}), None),
+        ("wrapper", json!({ "PowerShell": 60, "Shell": 40 }), None),
+        // Answered in more depth by its own section.
+        ("zed", json!({ "Rust": 1000 }), None),
+    ];
+    for (slug, languages, _) in &cases {
+        let repo = format!("acme/{slug}");
+        fake.languages.lock().unwrap().insert(repo.clone(), languages.clone());
+        fake.repos.lock().unwrap().insert(
+            repo.clone(),
+            Repo { stars: 1, forks: 1, pushed_at: "2026-12-01T00:00:00Z", commit_at: "2026-12-01T00:00:00Z" },
+        );
+        add(&router, listing(slug, Some(&format!("https://github.com/{repo}")), None)).await;
+        let (_, before) = send(&router, page(&format!("/projects/{slug}"))).await;
+        assert_eq!(answer(&before), None, "{slug}: nothing is claimed before GitHub was read");
+        let (status, result) = sync(&router, slug).await;
+        assert_eq!(status, StatusCode::OK, "{result}");
+        assert!(result["project"]["languages"].is_array(), "admin responses carry real JSON");
+    }
+    for (slug, _, expected) in &cases {
+        let (_, body) = send(&router, page(&format!("/projects/{slug}"))).await;
+        let text = answer(&body);
+        match expected {
+            Some(start) => assert!(text.as_deref().is_some_and(|t| t.starts_with(start)), "{slug}: {text:?}"),
+            None => assert_eq!(text, None, "{slug}"),
+        }
+        assert_eq!(body.contains("<dt>Rust code</dt>"), expected.is_some() || *slug == "zed", "{slug}");
+    }
+
+    // The new answer is a content change; listings without one keep their date.
+    sqlx::query("UPDATE projects SET updated_at = '2026-10-01T00:00:00Z'").execute(&state.pool).await.unwrap();
+    state.cache.purge();
+    let (_, xml) = send(&router, page("/sitemap.xml")).await;
+    assert!(xml.contains("/projects/pure</loc><lastmod>2026-12-22T00:00:00Z</lastmod>"));
+    assert!(xml.contains("/projects/releases</loc><lastmod>2026-10-01T00:00:00Z</lastmod>"));
+
+    // A share that moves shows up on the cached page after the next push.
+    fake.languages.lock().unwrap().insert("acme/pure".into(), json!({ "Rust": 900, "C": 100 }));
+    fake.repos.lock().unwrap().get_mut("acme/pure").unwrap().pushed_at = "2026-12-02T00:00:00Z";
+    sync(&router, "pure").await;
+    let (_, body) = send(&router, page("/projects/pure")).await;
+    assert!(answer(&body).unwrap().contains("Rust is 90% of the code"));
 }

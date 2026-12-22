@@ -33,12 +33,12 @@ grows substantially, move filtering to checked SQL with pagination.
 
 ## GitHub facts
 
-`stars`, `forks` and `last_commit_at` come from the GitHub API (`src/github.rs`).
+`stars`, `forks`, `last_commit_at` and `languages` come from the GitHub API (`src/github.rs`).
 A background task started by `serve` refreshes the stalest GitHub-backed listing,
 one at a time, so each is read about once every 24 hours and a new listing within
-minutes. A repository costs one request, or two when it has pushes since the last
-read (the second fetches the head commit of the default branch; `pushed_at` alone
-also moves for pushes to other branches). The loop follows GitHub's rate-limit
+minutes. A repository costs one request, or three when it has pushes since the last
+read (the others fetch the head commit of the default branch, because `pushed_at`
+alone also moves for pushes to other branches, and the bytes of code per language). The loop follows GitHub's rate-limit
 headers: without `GITHUB_API_TOKEN` that is 60 requests an hour, which is enough
 to keep a few hundred listings fresh but makes the first pass take hours.
 
@@ -48,6 +48,11 @@ to keep a few hundred listings fresh but makes the first pass take hours.
 - Once a listing has synced, GitHub owns its `stars`: an editor re-posting the
   listing keeps the synced number. Changing `repo_url` clears every synced fact
   and puts the listing first in the queue.
+- `languages` feeds the "Rust code" row and the "Is X written in Rust?" answer on
+  project pages (`src/views/language_share.rs`). The number describes the linked
+  repository, not the application: below 50% the page says so instead of giving a
+  verdict, and below 1% (release-only repositories, installers) it shows nothing.
+  Do not reword it into a claim about the application.
 - A missing repository or a non-repository GitHub URL keeps the last known values
   and records `github_sync_error`; it is retried a day later. Repositories on
   other hosts are never queued and keep their editor-supplied star count.

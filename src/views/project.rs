@@ -109,6 +109,9 @@ pub fn show(
                         @if let (Some(at), Some(date)) = (&p.last_commit_at, p.last_commit_date()) {
                             dt { "Last commit" } dd { time datetime=(at) { (date) } }
                         }
+                        @if let Some(share) = super::language_share::rust_percent(p) {
+                            dt { "Rust code" } dd { (share) }
+                        }
                         dt { "License" } dd { (p.license.as_deref().unwrap_or("Unknown")) }
                         dt { "Category" }
                         dd {
@@ -378,6 +381,7 @@ pub fn show(
                     a href="/guides/hurl-http-tests" { "Check status, headers and JSON, then prove the test catches a broken response →" }
                 }
             }
+            (super::language_share::section(p))
             @if let Some(newsletter) = newsletter {
                 (super::pages::newsletter_form(newsletter, None, ""))
             }

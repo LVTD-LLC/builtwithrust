@@ -1,5 +1,5 @@
-//! Repository facts from the GitHub API: stars, forks and the date of the
-//! latest commit on the default branch.
+//! Repository facts from the GitHub API: stars, forks, the date of the latest
+//! commit on the default branch and bytes of code per language.
 //!
 //! This never runs on the request path. `run` is a background task started by
 //! `serve`; the admin API can also refresh one listing on demand. Only the
@@ -7,7 +7,7 @@
 //! `repo_path`, so nothing an editor types can point the server elsewhere.
 //!
 //! Without `GITHUB_API_TOKEN` GitHub allows 60 requests an hour per address.
-//! A repository costs one request, or two when it has new pushes, so the loop
+//! A repository costs one request, or three when it has new pushes, so the loop
 //! follows the rate-limit headers instead of a fixed pace.
 
 use crate::SharedState;
@@ -38,6 +38,16 @@ pub struct Facts {
     pub forks: i64,
     pub pushed_at: Option<String>,
     pub last_commit_at: Option<String>,
+    /// JSON array of `[name, bytes]`, largest first.
+    pub languages: Option<String>,
+}
+
+/// What the database already holds for a repository.
+#[derive(Debug, Default, Clone, Copy)]
+pub struct Known<'a> {
+    pub pushed_at: Option<&'a str>,
+    pub last_commit_at: Option<&'a str>,
+    pub languages: Option<&'a str>,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -85,6 +95,14 @@ pub fn repo_path(url: &str) -> Option<String> {
 fn utc(value: Option<&str>) -> Option<String> {
     let parsed = OffsetDateTime::parse(value?, &Rfc3339).ok()?;
     parsed.to_offset(time::UtcOffset::UTC).replace_nanosecond(0).ok()?.format(&Rfc3339).ok()
+}
+
+/// GitHub's `{"Rust": 1234, "Shell": 5}` as `[["Rust",1234],["Shell",5]]`.
+fn languages(value: &Value) -> Option<String> {
+    let mut bytes: Vec<(&str, i64)> =
+        value.as_object()?.iter().filter_map(|(name, n)| Some((name.as_str(), n.as_i64()?))).collect();
+    bytes.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(b.0)));
+    serde_json::to_string(&bytes).ok()
 }
 
 impl Github {
@@ -139,9 +157,9 @@ impl Github {
         }
     }
 
-    /// Read one repository. `known` is the stored `(pushed_at, last_commit_at)`;
-    /// when nothing was pushed since, the commit lookup is skipped.
-    pub async fn facts(&self, repo: &str, known: (Option<&str>, Option<&str>)) -> Result<Option<Facts>, Unavailable> {
+    /// Read one repository. When nothing was pushed since the `known` facts were
+    /// stored, the commit and language lookups are skipped.
+    pub async fn facts(&self, repo: &str, known: Known<'_>) -> Result<Option<Facts>, Unavailable> {
         let r = match self.get(&format!("/repos/{repo}")).await {
             Fetch::Json(r) => r,
             Fetch::Missing => return Ok(None),
@@ -152,19 +170,30 @@ impl Github {
             return Err(Unavailable);
         };
         let pushed_at = utc(r.get("pushed_at").and_then(Value::as_str));
-        let last_commit_at = if pushed_at.is_some() && pushed_at.as_deref() == known.0 && known.1.is_some() {
-            known.1.map(String::from)
+        let unchanged = pushed_at.is_some() && pushed_at.as_deref() == known.pushed_at;
+        // A renamed repository redirects, so ask for the rest under its current name.
+        let name =
+            r.get("full_name").and_then(Value::as_str).and_then(|n| repo_path(&format!("https://github.com/{n}")));
+        let name = name.as_deref().unwrap_or(repo);
+        let last_commit_at = if unchanged && known.last_commit_at.is_some() {
+            known.last_commit_at.map(String::from)
         } else {
-            // A renamed repository redirects, so ask for commits under its current name.
-            let name =
-                r.get("full_name").and_then(Value::as_str).and_then(|n| repo_path(&format!("https://github.com/{n}")));
-            match self.get(&format!("/repos/{}/commits?per_page=1", name.as_deref().unwrap_or(repo))).await {
+            match self.get(&format!("/repos/{name}/commits?per_page=1")).await {
                 Fetch::Json(commits) => utc(commits.pointer("/0/commit/committer/date").and_then(Value::as_str)),
                 Fetch::Missing => None,
                 Fetch::Later => return Err(Unavailable),
             }
         };
-        Ok(Some(Facts { stars, forks, pushed_at, last_commit_at }))
+        let languages = if unchanged && known.languages.is_some() {
+            known.languages.map(String::from)
+        } else {
+            match self.get(&format!("/repos/{name}/languages")).await {
+                Fetch::Json(value) => languages(&value),
+                Fetch::Missing => None,
+                Fetch::Later => return Err(Unavailable),
+            }
+        };
+        Ok(Some(Facts { stars, forks, pushed_at, last_commit_at, languages }))
     }
 
     /// Refresh one listing and store the result. The caller purges the cache.
@@ -173,11 +202,17 @@ impl Github {
             db::mark_github_skipped(pool, p.id, "not a GitHub repository URL").await?;
             return Ok(Outcome::Skipped("not a GitHub repository URL"));
         };
-        match self.facts(&repo, (p.github_pushed_at.as_deref(), p.last_commit_at.as_deref())).await {
+        let known = Known {
+            pushed_at: p.github_pushed_at.as_deref(),
+            last_commit_at: p.last_commit_at.as_deref(),
+            languages: p.languages.as_deref(),
+        };
+        match self.facts(&repo, known).await {
             Ok(Some(facts)) => {
                 let changed = p.stars != Some(facts.stars)
                     || p.forks != Some(facts.forks)
                     || p.last_commit_at != facts.last_commit_at
+                    || p.languages != facts.languages
                     || p.github_synced_at.is_none();
                 db::save_github_facts(pool, p.id, &facts).await?;
                 Ok(Outcome::Synced(changed))
@@ -265,6 +300,14 @@ mod tests {
         ] {
             assert_eq!(repo_path(url).as_deref(), expected, "{url}");
         }
+    }
+
+    #[test]
+    fn stores_languages_largest_first() {
+        let api = serde_json::json!({ "C": 5, "Rust": 900, "CSS": 5, "Shell": 90 });
+        assert_eq!(languages(&api).as_deref(), Some(r#"[["Rust",900],["Shell",90],["C",5],["CSS",5]]"#));
+        assert_eq!(languages(&serde_json::json!({})).as_deref(), Some("[]"));
+        assert_eq!(languages(&serde_json::json!([])), None);
     }
 
     #[test]

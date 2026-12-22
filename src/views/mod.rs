@@ -17,6 +17,7 @@ pub mod guides;
 pub mod hurl_guide;
 pub mod jobs;
 pub mod jujutsu_context;
+pub mod language_share;
 pub mod neothesia_context;
 pub mod niri_context;
 pub mod pages;
