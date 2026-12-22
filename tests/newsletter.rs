@@ -25,6 +25,7 @@ async fn app_with(upstream: Option<&str>, turnstile: Option<TurnstileConfig>) ->
         sentry_environment: "test".into(),
         stripe: None,
         feature_days: 30,
+        github: Default::default(),
         newsletter: upstream.map(|url| NewsletterConfig {
             url: url.into(),
             list_uuid: "fixed-list".into(),

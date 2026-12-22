@@ -13,6 +13,9 @@ pub struct Browse {
     pub source: String,
     pub verified: String,
     pub stars: String,
+    pub forks: String,
+    /// Latest default-branch commit within this many days.
+    pub activity: String,
     pub sort: String,
     pub page: String,
 }
@@ -30,7 +33,9 @@ impl Browse {
             (&mut self.source, &["available", "unlisted"][..]),
             (&mut self.verified, &["1"][..]),
             (&mut self.stars, &["under-1000", "1000", "10000"][..]),
-            (&mut self.sort, &["recommended", "stars", "newest", "name", "gems"][..]),
+            (&mut self.forks, &["100", "1000"][..]),
+            (&mut self.activity, &["30", "180", "365"][..]),
+            (&mut self.sort, &["recommended", "stars", "forks", "active", "newest", "name", "gems"][..]),
         ] {
             if !allowed.contains(&value.as_str()) {
                 value.clear();
@@ -59,6 +64,8 @@ impl Browse {
                 ("source", &self.source),
                 ("verified", &self.verified),
                 ("stars", &self.stars),
+                ("forks", &self.forks),
+                ("activity", &self.activity),
                 ("sort", &self.sort),
             ] {
                 if !value.is_empty() && (key != "category" || path == "/") {
@@ -78,6 +85,9 @@ impl Browse {
     /// Input is already in featured-first order; explicit sorts deliberately override it.
     pub fn apply(&self, projects: &mut Vec<Project>) {
         let query = self.q.to_lowercase();
+        // Timestamps are RFC3339 UTC strings, so the cutoff compares as text.
+        let active_since = self.activity.parse::<i64>().ok().map(|days| crate::db::now_plus_days(-days));
+        let min_forks = self.forks.parse::<i64>().ok();
         projects.retain(|p| {
             let has_source = p.repo_url.as_deref().is_some_and(|s| !s.trim().is_empty());
             (query.is_empty()
@@ -98,13 +108,17 @@ impl Browse {
                     "10000" => p.stars.is_some_and(|n| n >= 10000),
                     _ => true,
                 }
+                && min_forks.is_none_or(|min| p.forks.is_some_and(|n| n >= min))
+                && active_since.as_deref().is_none_or(|since| p.last_commit_at.as_deref().is_some_and(|at| at >= since))
                 && (self.sort != "gems" || p.stars.is_some_and(|n| (0..10000).contains(&n)))
         });
         if !self.sort.is_empty() && self.sort != "recommended" {
             projects.sort_by_cached_key(|p| (p.name.to_lowercase(), p.slug.clone()));
-            // Stable sorts retain alphabetical tie breaks. Unknown stars always go last.
+            // Stable sorts retain alphabetical tie breaks. Unknown values always go last.
             match self.sort.as_str() {
                 "stars" => projects.sort_by_key(|p| std::cmp::Reverse(p.stars)),
+                "forks" => projects.sort_by_key(|p| std::cmp::Reverse(p.forks)),
+                "active" => projects.sort_by(|a, b| b.last_commit_at.cmp(&a.last_commit_at)),
                 "newest" => projects.sort_by(|a, b| b.created_at.cmp(&a.created_at)),
                 "gems" => projects.sort_by_key(|p| p.stars),
                 _ => {}

@@ -103,6 +103,12 @@ pub fn show(
                 aside class="project-meta" {
                     dl {
                         dt { "Stars" } dd { (format_stars(p.stars)) }
+                        @if let Some(forks) = p.forks {
+                            dt { "Forks" } dd { (format_stars(Some(forks))) }
+                        }
+                        @if let (Some(at), Some(date)) = (&p.last_commit_at, p.last_commit_date()) {
+                            dt { "Last commit" } dd { time datetime=(at) { (date) } }
+                        }
                         dt { "License" } dd { (p.license.as_deref().unwrap_or("Unknown")) }
                         dt { "Category" }
                         dd {

@@ -11,9 +11,11 @@ route category overrides a conflicting query parameter.
   does **not** assert an open-source license. Unlisted does not mean closed source.
 - `verified=1`: existing editorial Rust verification.
 - `stars`: `under-1000`, `1000` (at least), `10000` (at least). Unknown counts
-  do not qualify; zero is a known count. Stars are catalog snapshots, not live.
+  do not qualify; zero is a known count.
+- `forks`: `100` or `1000` (at least). `activity`: `30`, `180` or `365`, the
+  latest default-branch commit within that many days. Unknown values do not qualify.
 - `sort`: empty = featured first, then recently added on the homepage (recommended on category pages); `recommended` = featured first, then stars, `stars`,
-  `newest` (directory creation, not repository activity), `name`, or `gems`
+  `forks`, `active` (latest commit first), `newest` (directory creation, not repository activity), `name`, or `gems`
   (only known counts under 10,000, smallest first). Explicit sorts override
   featured placement but preserve the featured styling; ties use name then slug.
 
@@ -28,6 +30,31 @@ the existing SQL; no schema, SQL metadata, dependencies or external requests
 were added. Facet options come only from published records, before filtering,
 so users can change a selection without options disappearing. If the catalog
 grows substantially, move filtering to checked SQL with pagination.
+
+## GitHub facts
+
+`stars`, `forks` and `last_commit_at` come from the GitHub API (`src/github.rs`).
+A background task started by `serve` refreshes the stalest GitHub-backed listing,
+one at a time, so each is read about once every 24 hours and a new listing within
+minutes. A repository costs one request, or two when it has pushes since the last
+read (the second fetches the head commit of the default branch; `pushed_at` alone
+also moves for pushes to other branches). The loop follows GitHub's rate-limit
+headers: without `GITHUB_API_TOKEN` that is 60 requests an hour, which is enough
+to keep a few hundred listings fresh but makes the first pass take hours.
+
+- The sync never runs on the request path. Rendered pages are purged in batches
+  (every 25 changed listings and when the queue drains), not per listing.
+- `updated_at` is not touched, so sitemap `lastmod` does not move with star counts.
+- Once a listing has synced, GitHub owns its `stars`: an editor re-posting the
+  listing keeps the synced number. Changing `repo_url` clears every synced fact
+  and puts the listing first in the queue.
+- A missing repository or a non-repository GitHub URL keeps the last known values
+  and records `github_sync_error`; it is retried a day later. Repositories on
+  other hosts are never queued and keep their editor-supplied star count.
+- `POST /api/admin/github/sync` with `{"slug": "zed"}` refreshes one listing
+  before responding (503 if GitHub is rate limiting); with no body it requeues
+  every listing and wakes the task. `GET /api/admin/stats` reports
+  `github.repositories`, `synced`, `due` and `failing`.
 
 Verification: `cargo test`, `cargo clippy --all-targets -- -D warnings`,
 `cargo fmt --check`; browser checks should cover combined form submission,
