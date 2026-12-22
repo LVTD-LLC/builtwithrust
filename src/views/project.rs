@@ -12,7 +12,14 @@ pub fn show(
 ) -> Markup {
     let stack = p.stack_list();
     html! {
-        article class="project" {
+        article class="project project-profile" {
+            @if let (Some(slug), Some(name)) = (&p.category_slug, &p.category_name) {
+                nav class="project-path" aria-label="Breadcrumb" {
+                    a href="/categories" { "Categories" }
+                    span aria-hidden="true" { "/" }
+                    a href={ "/categories/" (slug) } { (name) }
+                }
+            }
             div class="project-head" {
                 img class="logo logo-lg" src=(p.logo()) alt="" width="56" height="56" decoding="async";
                 div {
@@ -60,47 +67,53 @@ pub fn show(
                 }
             }
             div class="project-body" {
-                div class="prose" {
-                    @if p.description.is_empty() {
-                        p { (p.name) " is built with Rust." }
-                    } @else {
-                        @for para in p.description.split("\n\n") { p { (para.trim()) } }
+                div class="project-story" {
+                    div class="prose" {
+                        h2 { "Overview" }
+                        @if p.description.is_empty() {
+                            p { (p.name) " is built with Rust." }
+                        } @else {
+                            @for para in p.description.split("\n\n") { p { (para.trim()) } }
+                        }
+                        @if p.slug == "octasine" {
+                            h2 { "Why did my session reopen on the first patch?" }
+                            p {
+                                "A patch bank stores the sounds; the selected patch tells OctaSine which one to play. In a CLAP state test with OctaSine v0.9.1 for Linux, a fresh instance restored both the eighth patch and its edited parameter. With the selection missing from the same bank, the plug-in opened on the first patch instead. The edit was still there in the eighth slot."
+                            }
+                            p {
+                                "If a session opens with the wrong sound, check the original patch slot before recreating it. To check recall in your own workstation, select a patch other than the first, change one control, save a copy of the session, then reopen it and check both the slot and the control."
+                            }
+                            p { a href="https://github.com/greatest-ape/OctaSine/releases/tag/v0.9.1" { "OctaSine v0.9.1 patch-recall release notes" } }
+                        }
+                        @if p.slug == "spotify-player" {
+                            h2 { "Where will the music play?" }
+                            p {
+                                "To hear music on the computer running the terminal, use a build with an audio backend. In v0.25.2, the default Cargo build includes Rodio and registers spotify-player as a Spotify Connect device."
+                            }
+                            p {
+                                "If music should come from another device, open Spotify on that device. In the terminal, press " kbd { "D" } " to list devices, then select it with " kbd { "Enter" } ". This is the playback path for the project's v0.25.2 Docker image: it can control another player, but it is built without local streaming."
+                            }
+                            p {
+                                a href="https://github.com/aome510/spotify-player/blob/v0.25.2/README.md#streaming" { "Audio backend options" }
+                                " · "
+                                a href="https://github.com/aome510/spotify-player/blob/v0.25.2/Dockerfile" { "Docker build settings" }
+                            }
+                        }
+                        @if p.slug == "figma" {
+                            p {
+                                "Read Figma Engineering on the "
+                                a href="https://www.figma.com/blog/rust-in-production-at-figma/" { "multiplayer server rewrite" }
+                                " and on how the "
+                                a href="https://www.figma.com/blog/how-figma-draws-inspiration-from-the-gaming-world/" { "browser canvas and UI fit together" }
+                                "."
+                            }
+                        }
                     }
-                    @if p.slug == "octasine" {
-                        h2 { "Why did my session reopen on the first patch?" }
-                        p {
-                            "A patch bank stores the sounds; the selected patch tells OctaSine which one to play. In a CLAP state test with OctaSine v0.9.1 for Linux, a fresh instance restored both the eighth patch and its edited parameter. With the selection missing from the same bank, the plug-in opened on the first patch instead. The edit was still there in the eighth slot."
-                        }
-                        p {
-                            "If a session opens with the wrong sound, check the original patch slot before recreating it. To check recall in your own workstation, select a patch other than the first, change one control, save a copy of the session, then reopen it and check both the slot and the control."
-                        }
-                        p { a href="https://github.com/greatest-ape/OctaSine/releases/tag/v0.9.1" { "OctaSine v0.9.1 patch-recall release notes" } }
-                    }
-                    @if p.slug == "spotify-player" {
-                        h2 { "Where will the music play?" }
-                        p {
-                            "To hear music on the computer running the terminal, use a build with an audio backend. In v0.25.2, the default Cargo build includes Rodio and registers spotify-player as a Spotify Connect device."
-                        }
-                        p {
-                            "If music should come from another device, open Spotify on that device. In the terminal, press " kbd { "D" } " to list devices, then select it with " kbd { "Enter" } ". This is the playback path for the project's v0.25.2 Docker image: it can control another player, but it is built without local streaming."
-                        }
-                        p {
-                            a href="https://github.com/aome510/spotify-player/blob/v0.25.2/README.md#streaming" { "Audio backend options" }
-                            " · "
-                            a href="https://github.com/aome510/spotify-player/blob/v0.25.2/Dockerfile" { "Docker build settings" }
-                        }
-                    }
-                    @if p.slug == "figma" {
-                        p {
-                            "Read Figma Engineering on the "
-                            a href="https://www.figma.com/blog/rust-in-production-at-figma/" { "multiplayer server rewrite" }
-                            " and on how the "
-                            a href="https://www.figma.com/blog/how-figma-draws-inspiration-from-the-gaming-world/" { "browser canvas and UI fit together" }
-                            "."
-                        }
-                    }
+                    (super::language_share::section(p))
+                    (reading(p))
                 }
                 aside class="project-meta" {
+                    h2 { "Project details" }
                     dl {
                         dt { "Stars" } dd { (format_stars(p.stars)) }
                         @if let Some(forks) = p.forks {
@@ -109,17 +122,10 @@ pub fn show(
                         @if let (Some(at), Some(date)) = (&p.last_commit_at, p.last_commit_date()) {
                             dt { "Last commit" } dd { time datetime=(at) { (date) } }
                         }
-                        @if let Some(share) = super::language_share::rust_percent(p) {
+                        @if !super::language_share::has_answer(p) && let Some(share) = super::language_share::rust_percent(p) {
                             dt { "Rust code" } dd { (share) }
                         }
                         dt { "License" } dd { (p.license.as_deref().unwrap_or("Unknown")) }
-                        dt { "Category" }
-                        dd {
-                            @match (&p.category_slug, &p.category_name) {
-                                (Some(s), Some(n)) => a href={ "/categories/" (s) } { (n) },
-                                _ => "—",
-                            }
-                        }
                         dt { "Listed" } dd { (p.created_at.get(..10).unwrap_or(&p.created_at)) }
                     }
                     @if !stack.is_empty() {
@@ -221,13 +227,6 @@ pub fn show(
                         a href="/guides/ripgrep-hidden-ignored-files" { "see which files ripgrep includes in a text search" } "." }
                 }
             }
-            @if p.slug == "pueue" {
-                section class="task-guide" aria-labelledby="pueue-guide-title" {
-                    h2 id="pueue-guide-title" { "Did the task succeed, or only finish?" }
-                    p { "Keep task acceptance, process success and output validation separate." }
-                    a href="/guides/pueue-task-queue" { "Run the Pueue task queue success-boundary exercise →" }
-                }
-            }
             @if p.slug == "rustic" {
                 section class="task-guide prose" aria-labelledby="rustic-repository-safety" {
                     h2 id="rustic-repository-safety" { "Check repository access before switching backup tools" }
@@ -245,13 +244,6 @@ pub fn show(
                         "A completed backup command alone is not a restore check."
                     }
                     p class="muted" { "Source checked " time datetime="2026-10-27" { "October 27, 2026" } "." }
-                }
-            }
-            @if p.slug == "rustic" {
-                section class="task-guide" aria-labelledby="rustic-guide-title" {
-                    h2 id="rustic-guide-title" { "Can you recover the files you backed up?" }
-                    p { "Use a separate disposable repository to check restored contents before evaluating a real backup workflow." }
-                    a href="/guides/rustic-backup-restore" { "Run the rustic backup restore exercise and verify the files →" }
                 }
             }
             @if p.slug == "warp" {
@@ -311,77 +303,9 @@ pub fn show(
                     p class="muted" { "Sources checked " time datetime="2026-10-14" { "October 14, 2026" } "." }
                 }
             }
-            @if p.slug == "uv" {
-                p { a href="/guides/uv-lock-check-vs-sync" { "When to use uv lock --check, sync --locked or sync --frozen" } }
-            }
-            @if super::self_hosted_guide::APPS.contains(&p.slug.as_str()) {
-                p { a href="/guides/self-hosted-rust-apps" { "Planning to host it yourself? See memory use and setup needs for 12 Rust servers, including " (p.name) } }
-            }
-            @if p.slug == "vaultwarden" {
-                p { a href="/guides/vaultwarden-backup-restore" { "What a Vaultwarden backup must include, and how to check a restore before you need it" } }
-            }
-            @if p.slug == "fclones" {
-                p { a href="/guides/fclones-duplicate-cleanup" { "Choose which duplicate fclones keeps before you remove anything" } }
-            }
-            @if matches!(p.slug.as_str(), "uv" | "ruff" | "polars") {
-                section class="task-guide" aria-labelledby="python-guide-title" {
-                    h2 id="python-guide-title" { "Where this fits in a Python workflow" }
-                    a href="/guides/rust-python-tools" { "Read the guide to Rust-powered Python tools: uv, Ruff and Polars →" }
-                }
-            }
-            @if matches!(p.slug.as_str(), "alacritty" | "nushell" | "atuin" | "yazi") {
-                section class="task-guide" aria-labelledby="terminal-guide-title" {
-                    h2 id="terminal-guide-title" { "Where this fits in a terminal workflow" }
-                    a href="/guides/rust-terminal-tools" { "Read the guide to Rust terminal tools: Alacritty, Nushell, Atuin and Yazi →" }
-                }
-            }
-            @if matches!(p.slug.as_str(), "zed" | "lapce") {
-                section class="task-guide" aria-labelledby="editor-guide-title" {
-                    h2 id="editor-guide-title" { "Is this editor a fit for your workflow?" }
-                    a href="/guides/zed-vs-lapce" { "Compare Zed and Lapce by language support, remote work and collaboration →" }
-                    p {
-                        "Only need to edit a short example together in a browser? "
-                        a href="/projects/rustpad#rustpad-evaluation" { "Evaluate Rustpad as a shared scratchpad" }
-                        "; check document retention rather than treating a pad as a replacement for your project editor."
-                    }
-                }
-            }
-            @if matches!(p.slug.as_str(), "difftastic" | "gitui") {
-                section class="task-guide" aria-labelledby="difftastic-guide-title" {
-                    h2 id="difftastic-guide-title" { "Choose a view for code review" }
-                    p { "Structural reading and patch export are different jobs. Try Difftastic on a disposable change while keeping native Git output." }
-                    a href="/guides/difftastic-vs-git-diff" { "Compare Difftastic vs git diff with a reproducible exercise →" }
-                }
-            }
-            @if matches!(p.slug.as_str(), "dufs" | "miniserve") {
-                section class="task-guide" aria-labelledby="file-server-guide-title" {
-                    h2 id="file-server-guide-title" { "Who needs to write to this share?" }
-                    p { "Separate account rules, browser uploads and DAV writes with a disposable permission trial." }
-                    a href="/guides/dufs-vs-miniserve" { "Compare Dufs vs miniserve with fourteen checked outcomes →" }
-                }
-            }
-            @if p.slug == "qsv" {
-                section class="task-guide" aria-labelledby="qsv-guide-title" {
-                    h2 id="qsv-guide-title" { "Check a CSV before authorizing an import" }
-                    p { "Try six disposable fixtures that distinguish readable CSV, schema-valid rows and destination rules." }
-                    a href="/guides/qsv-csv-validation" { "Run the qsv CSV validation exercise →" }
-                }
-            }
             @if p.slug == "polars" {
                 (super::csv_discovery::polars_context())
-                section class="task-guide" aria-labelledby="polars-csv-guide-title" {
-                    h2 id="polars-csv-guide-title" { "Keep CSV identifiers intact in Python" }
-                    p { "Test leading-zero IDs and a mixed value after the inference sample before importing a real feed." }
-                    a href="/guides/polars-csv-schema-inference" { "Run the Polars CSV schema exercise →" }
-                }
             }
-            @if p.slug == "hurl" {
-                section class="task-guide" aria-labelledby="hurl-guide-title" {
-                    h2 id="hurl-guide-title" { "Try Hurl against a local HTTP fixture" }
-                    a href="/guides/hurl-http-tests" { "Check status, headers and JSON, then prove the test catches a broken response →" }
-                }
-            }
-            (super::language_share::section(p))
             @if let Some(newsletter) = newsletter {
                 (super::pages::newsletter_form(newsletter, None, ""))
             }
@@ -389,6 +313,125 @@ pub fn show(
                 section class="related" {
                     h2 { "More like this" }
                     (project_grid(related))
+                }
+            }
+        }
+    }
+}
+
+fn reading(p: &Project) -> Markup {
+    let mut guides = Vec::new();
+    if super::self_hosted_guide::APPS.contains(&p.slug.as_str()) {
+        guides.push((
+            "hosting-guide-title",
+            "self-hosted-rust-apps",
+            "Self-hosting 12 Rust apps",
+            "Compare memory use and setup requirements.",
+        ));
+    }
+    match p.slug.as_str() {
+        "uv" => guides.push((
+            "uv-guide-title",
+            "uv-lock-check-vs-sync",
+            "When to use uv lock --check, sync --locked or sync --frozen",
+            "See what each command checks before you run it in CI.",
+        )),
+        "vaultwarden" => guides.push((
+            "backup-guide-title",
+            "vaultwarden-backup-restore",
+            "Back up and restore Vaultwarden",
+            "What to include and how to verify a restore.",
+        )),
+        "fclones" => guides.push((
+            "cleanup-guide-title",
+            "fclones-duplicate-cleanup",
+            "Remove duplicate files with fclones",
+            "Choose which copy to keep before removing anything.",
+        )),
+        "alacritty" | "nushell" | "atuin" | "yazi" => guides.push((
+            "terminal-guide-title",
+            "rust-terminal-tools",
+            "Rust terminal tools",
+            "Compare Alacritty, Nushell, Atuin and Yazi by role.",
+        )),
+        "zed" | "lapce" => guides.push((
+            "editor-guide-title",
+            "zed-vs-lapce",
+            "Zed vs Lapce",
+            "Compare language support, remote work and collaboration.",
+        )),
+        "difftastic" | "gitui" => guides.push((
+            "difftastic-guide-title",
+            "difftastic-vs-git-diff",
+            "Difftastic vs git diff",
+            "Try structural review on a disposable change while keeping native Git output for patches.",
+        )),
+        "dufs" | "miniserve" => guides.push((
+            "file-server-guide-title",
+            "dufs-vs-miniserve",
+            "Dufs vs miniserve",
+            "Compare account rules, browser uploads and DAV writes across fourteen checks.",
+        )),
+        "qsv" => guides.push((
+            "qsv-guide-title",
+            "qsv-csv-validation",
+            "Validate a CSV before import with qsv",
+            "Test readability, schema validity and destination rules with six fixtures.",
+        )),
+        "polars" => guides.push((
+            "polars-csv-guide-title",
+            "polars-csv-schema-inference",
+            "Keep leading zeros in Polars",
+            "Test IDs and mixed values beyond the inference sample.",
+        )),
+        "hurl" => guides.push((
+            "hurl-guide-title",
+            "hurl-http-tests",
+            "Test a local HTTP endpoint with Hurl",
+            "Check status, headers and JSON, then prove the test catches a broken response.",
+        )),
+        "pueue" => guides.push((
+            "pueue-guide-title",
+            "pueue-task-queue",
+            "Did the Pueue task succeed or only finish?",
+            "Check task acceptance, process success and output separately.",
+        )),
+        "rustic" => guides.push((
+            "rustic-guide-title",
+            "rustic-backup-restore",
+            "Test a rustic backup",
+            "Restore files from a disposable repository and verify their contents.",
+        )),
+
+        _ => {}
+    }
+    if matches!(p.slug.as_str(), "uv" | "ruff" | "polars") {
+        guides.push((
+            "python-guide-title",
+            "rust-python-tools",
+            "Rust-powered Python tools: uv, Ruff and Polars",
+            "Where each fits in a Python workflow.",
+        ));
+    }
+    html! {
+        @if !guides.is_empty() {
+            section class="project-reading" aria-labelledby="related-guides" {
+                h2 id="related-guides" { "Related guides" }
+                @for (id, path, title, note) in guides {
+                    a id=(id) href={ "/guides/" (path) } {
+                        svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true" {
+                            path d="M5 19V5a2 2 0 0 1 2-2h12v14H7a2 2 0 0 0 0 4h12v-4M9 7h6M9 10h4" {}
+                        }
+                        span { strong { (title) } span { (note) } }
+                        span aria-hidden="true" { "→" }
+                    }
+                }
+                @if matches!(p.slug.as_str(), "zed" | "lapce") {
+                    p {
+                        "Only need to edit a short example together in a browser? "
+                        a href="/projects/rustpad#rustpad-evaluation" { "Evaluate Rustpad as a shared scratchpad" }
+                        "; check document retention rather than treating a pad as a replacement for your project editor."
+                    }
                 }
             }
         }

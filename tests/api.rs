@@ -1053,6 +1053,12 @@ async fn python_guide_is_discoverable_canonical_and_cached() {
         let (status, _, body) = send(&app, get(inbound)).await;
         assert_eq!(status, StatusCode::OK);
         assert!(body.contains("href=\"/guides/rust-python-tools\""), "{inbound}");
+        if inbound == "/projects/uv" {
+            let reading = body.split_once("class=\"project-reading\"").unwrap().1.split("</section>").next().unwrap();
+            assert!(reading.contains("href=\"/guides/uv-lock-check-vs-sync\""));
+            assert!(reading.contains("href=\"/guides/rust-python-tools\""));
+            assert!(!body.contains("rust-meter"));
+        }
     }
     for unrelated in ["/?q=uv", "/categories/developer-tools?sort=name", "/projects/unrelated-tool"] {
         let (status, _, body) = send(&app, get(unrelated)).await;

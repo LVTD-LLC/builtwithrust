@@ -463,3 +463,52 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px soli
     @starting-style { :is(.browse, .form, .job-filters) select:open::picker(select) { opacity: 0; translate: 0 -4px; } }
   }
 }
+
+/* Project profiles. Job pages share the base header and metadata styles. */
+.project-profile { padding-top: 24px; }
+.project-path { display: flex; gap: 10px; align-items: center; margin-bottom: 20px; font-size: 14px; color: var(--fg-muted); }
+.project-path a:last-child { color: var(--accent); font-weight: 500; }
+.project-profile .project-head { grid-template-columns: auto minmax(0, 1fr) auto; }
+.project-profile .project-head h1 { font-size: clamp(28px, 3vw, 36px); letter-spacing: -.035em; }
+.project-profile .tagline-lg { margin-top: 6px; text-wrap: pretty; }
+.project-profile .project-actions { flex-wrap: wrap; max-width: 380px; justify-content: end; }
+.project-profile .btn { height: auto; min-height: 44px; white-space: normal; justify-content: center; padding-block: 8px; }
+.project-profile .project-body { padding-bottom: 32px; }
+.project-story, .project-profile .project-head, .project-profile .project-meta { min-width: 0; overflow-wrap: anywhere; }
+.project-story { display: grid; align-content: start; gap: 26px; }
+.project-story h2, .project-profile .project-meta h2 { font-size: 19px; letter-spacing: -.025em; margin-bottom: 12px; }
+.project-story .prose { line-height: 1.7; }
+.project-story .prose p:last-child { margin: 0; }
+.project-story .prose a, .project-reading p a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+.project-profile .project-meta { padding: 20px; box-shadow: var(--shadow); }
+.project-profile .project-meta dl { gap: 10px; font-variant-numeric: tabular-nums; margin: 0; }
+.project-profile .project-meta h3, .project-profile .project-meta form { border-top: 1px solid var(--border); padding-top: 16px; margin-top: 18px; }
+.project-profile .project-meta .pill { font-size: 13px; color: var(--fg); }
+.project-profile .project-meta button { margin: 0 0 8px; }
+.project-profile .project-meta form p { font-size: 13px; text-align: center; }
+.language-share { background: linear-gradient(110deg, var(--accent-soft), var(--bg-soft)); padding: 20px; border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--bg)); border-radius: var(--radius); scroll-margin-top: 90px; }
+.rust-meter { display: block; width: 100%; height: 10px; border-radius: 6px; color: var(--accent); background: var(--border-strong); margin: 16px 0 12px; }
+.language-share strong { color: var(--accent); font-size: 1.15em; font-variant-numeric: tabular-nums; }
+.language-share details { font-size: 13px; margin-top: 12px; }
+.language-share summary { cursor: pointer; font-weight: 500; }
+.language-share summary span { float: right; font-weight: 400; }
+.language-share details p { margin-top: 8px; }
+.project-reading > a { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px; padding: 15px 16px; border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 10px; scroll-margin-top: 90px; }
+.project-reading > a:is(:hover, :focus-visible) { background: var(--bg-soft); border-color: var(--accent); text-decoration: none; }
+.project-reading svg { width: 38px; height: 38px; background: var(--accent-soft); padding: 8px; border-radius: 9px; color: var(--accent); }
+.project-reading strong { font-weight: 600; }
+.project-reading span span { display: block; margin-top: 3px; color: var(--fg-muted); font-size: 14px; }
+.project-reading > a > span:last-child { color: var(--accent); font-size: 22px; }
+@media (max-width: 900px) {
+  .project-profile .project-head { grid-template-columns: auto minmax(0, 1fr); align-items: start; }
+  .project-profile .project-actions { grid-column: 1 / -1; justify-content: start; max-width: none; }
+  .project-profile .project-body { gap: 24px; }
+}
+@media (max-width: 540px) {
+  .project-profile .project-actions .btn { flex: 1 1 auto; }
+  .project-profile .project-head { gap: 12px; }
+  .project-profile .logo-lg { width: 46px; height: 46px; }
+  .language-share { padding: 16px; }
+  .language-share summary span { display: block; float: none; margin-top: 4px; }
+  .project-reading > a { padding: 12px; gap: 10px; align-items: start; }
+}

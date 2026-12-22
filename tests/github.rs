@@ -436,11 +436,12 @@ async fn listing_pages_say_how_much_of_the_repository_is_rust() {
     for (slug, _, expected) in &cases {
         let (_, body) = send(&router, page(&format!("/projects/{slug}"))).await;
         let text = answer(&body);
+        assert_eq!(body.contains("class=\"rust-meter\""), expected.is_some(), "{slug}");
         match expected {
             Some(start) => assert!(text.as_deref().is_some_and(|t| t.starts_with(start)), "{slug}: {text:?}"),
             None => assert_eq!(text, None, "{slug}"),
         }
-        assert_eq!(body.contains("<dt>Rust code</dt>"), expected.is_some() || *slug == "zed", "{slug}");
+        assert_eq!(body.contains("<dt>Rust code</dt>"), *slug == "zed", "{slug}");
     }
 
     // The new answer is a content change; listings without one keep their date.
