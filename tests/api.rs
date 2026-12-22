@@ -1128,12 +1128,28 @@ async fn standalone_guides_are_discoverable_canonical_and_cached_without_filter_
         "uv",
         "fclones",
         "vaultwarden",
+        "rustypaste",
+        "wastebin",
+        "atuin",
+        "rustical",
+        "sqlpage",
+        "garage",
+        "kanidm",
+        "meilisearch",
+        "tuwunel",
+        "rustpad",
         "unrelated-tool",
     ] {
         let (status, _, _) = send(&app, admin_json("POST", "/api/admin/projects", sample_project(slug))).await;
         assert_eq!(status, StatusCode::OK);
     }
     for (path, headline, published, projects) in [
+        (
+            "/guides/self-hosted-rust-apps",
+            builtwithrust::views::self_hosted_guide::TITLE,
+            "2026-12-22",
+            builtwithrust::views::self_hosted_guide::APPS.to_vec(),
+        ),
         (
             "/guides/vaultwarden-backup-restore",
             "Vaultwarden backup and restore: what to copy",
@@ -1230,6 +1246,7 @@ async fn standalone_guides_are_discoverable_canonical_and_cached_without_filter_
             matches!(
                 path,
                 "/guides/rustic-backup-restore"
+                    | "/guides/self-hosted-rust-apps"
                     | "/guides/vaultwarden-backup-restore"
                     | "/guides/polars-csv-schema-inference"
                     | "/guides/dufs-vs-miniserve"
@@ -1244,7 +1261,7 @@ async fn standalone_guides_are_discoverable_canonical_and_cached_without_filter_
     assert_eq!(status, StatusCode::OK);
     assert!(body.contains("rel=\"canonical\" href=\"http://test.local/guides\""));
     assert!(body.contains("\"@type\":\"CollectionPage\""));
-    assert!(body.contains("\"dateModified\":\"2026-12-15\""));
+    assert!(body.contains("\"dateModified\":\"2026-12-22\""));
     assert_eq!(body.matches("<h1>").count(), 1);
     assert!(state.cache.get("/guides").is_some());
     let conditional =

@@ -40,6 +40,7 @@ pub fn router(state: SharedState) -> Router {
         .route("/projects/{slug}", get(pages::project))
         .route("/projects/{slug}/card.png", get(social_card::get))
         .route("/guides", get(pages::guides))
+        .route("/guides/self-hosted-rust-apps", get(pages::self_hosted_guide))
         .route("/guides/vaultwarden-backup-restore", get(pages::vaultwarden_guide))
         .route("/guides/fclones-duplicate-cleanup", get(pages::fclones_guide))
         .route("/guides/uv-lock-check-vs-sync", get(pages::uv_guide))

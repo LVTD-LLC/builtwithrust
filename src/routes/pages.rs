@@ -144,6 +144,19 @@ pub async fn polars_csv_guide(State(state): State<SharedState>, headers: HeaderM
     .await
 }
 
+pub async fn self_hosted_guide(State(state): State<SharedState>, headers: HeaderMap) -> Result<Response, AppError> {
+    cached_html(&state, &headers, "/guides/self-hosted-rust-apps".into(), || async {
+        Ok(page(
+            &state,
+            crate::views::self_hosted_guide::TITLE,
+            "We measured 12 self-hosted servers written in Rust, idle and after a scripted task: 4 to 124 MB. Pick one by job and see what it needs.",
+            "/guides/self-hosted-rust-apps",
+            crate::views::self_hosted_guide::body(&state.cfg.site_url),
+        ))
+    })
+    .await
+}
+
 pub async fn vaultwarden_guide(State(state): State<SharedState>, headers: HeaderMap) -> Result<Response, AppError> {
     cached_html(&state, &headers, "/guides/vaultwarden-backup-restore".into(), || async {
         Ok(page(
