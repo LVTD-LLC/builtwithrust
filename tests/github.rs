@@ -410,7 +410,7 @@ async fn listing_pages_say_how_much_of_the_repository_is_rust() {
             "monorepo",
             json!({ "Rust": 170, "JavaScript": 455, "TypeScript": 375 }),
             Some(
-                "How much of the monorepo repository is Rust?Rust is 17% of the code in the acme/monorepo repository, where JavaScript is the largest language at 45.5%. The count covers the whole repository",
+                "How much of the monorepo repository is Rust?Rust is 17% of the code in the acme/monorepo repository, where JavaScript is the largest language at 45.5%. The count covers the whole repository, which can include tests, a frontend or other projects",
             ),
         ),
         // Release-only and wrapper repositories say nothing about the application.

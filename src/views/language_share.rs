@@ -58,7 +58,7 @@ pub fn section(p: &Project) -> Markup {
         .collect();
     let (largest, largest_share) = &shares[0];
     html! {
-        section class="task-guide prose" aria-labelledby="written-in-rust" {
+        section class="task-guide prose language-share" aria-labelledby="written-in-rust" {
             h2 id="written-in-rust" {
                 @if rust >= 50.0 { "Is " (p.name) " written in Rust?" } @else { "How much of the " (p.name) " repository is Rust?" }
             }
@@ -77,7 +77,7 @@ pub fn section(p: &Project) -> Markup {
                     (next_largest(&others))
                 }
                 @if rust < 50.0 {
-                    " The count covers the whole repository, which can include tests, docs or other projects, so it is not a measure of " (p.name) " alone."
+                    " The count covers the whole repository, which can include tests, a frontend or other projects, so it is not a measure of " (p.name) " alone."
                 }
             }
             p class="small muted" {
