@@ -2,6 +2,10 @@
 
 ## 2026-12-22
 
+- Refresh stars, forks and the latest default-branch commit from GitHub inside the app: a background task works through every listing with a GitHub repository about once a day and follows GitHub's rate-limit headers (`GITHUB_API_TOKEN` is optional and raises the limit; `GITHUB_SYNC=off` disables it). Cards and project pages show forks and the last commit date. `POST /api/admin/github/sync` refreshes one listing now or requeues all of them, and `/api/admin/stats` reports sync progress. An editor re-posting a listing no longer overwrites a synced star count.
+- Sort the directory by "Most forked" or "Recently updated" and filter by fork count or by latest commit (last 30 days, 6 months, year).
+- Restyle every select menu (directory filters, jobs filters): consistent closed state with a matching focus ring, and a styled option list in browsers that support customizable selects, with the native list elsewhere. No JavaScript.
+- Fix the dark-mode theme toggle, whose sun icon rendered as a bare circle.
 - Add a Terms page at `/terms` (using the site, submitting a project, paid featured placement and refunds, content and names, no warranty), linked from the footer next to Privacy.
 - Add `/llms.txt`: a plain-text map of the site for AI assistants with the current categories and project counts, guides, jobs, feeds and policy pages.
 - Publish a guide to self-hosted Rust apps: 12 servers (Vaultwarden, RustiCal, Atuin, Dufs, Garage, wastebin, Rustypaste, Rustpad, Kanidm, Tuwunel, Meilisearch, SQLPage) with memory measured idle and after a scripted task, what each needs before you install it, why Vaultwarden's Alpine image kept about twice the memory of the default Debian image in our test, and where slow writes caused errors. Linked from the guides list, the homepage, the Infrastructure category and the 12 listings.

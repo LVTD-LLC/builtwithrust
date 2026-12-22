@@ -30,6 +30,7 @@ src/routes/pages.rs  public HTML (cached)
 src/routes/api.rs    submit form, Stripe checkout + webhook, healthz, sitemap, robots
 src/routes/admin.rs  bearer-token JSON API for agents (this is how listings get in)
 src/routes/assets.rs embedded /assets/* (rust-embed), immutable cache headers
+src/github.rs      background sync of stars, forks and latest commit (docs/directory.md)
 src/posthog.rs     server-side capture (fire-and-forget)
 src/stripe.rs      checkout session + webhook signature verification (no SDK)
 migrations/        sqlx migrations, embedded in the binary, run at startup
@@ -54,6 +55,8 @@ scripts/loadtest.sh  oha benchmark; run before and after perf changes
    awaited), and, on explicit newsletter signup only, Cloudflare Turnstile
    siteverify (5-second timeout, fail closed) then Listmonk (8-second timeout).
    Newsletter GET markup remains cached; never call Listmonk while rendering.
+   The GitHub sync is a background task, never a request-path call; the one
+   exception is the admin-only `POST /api/admin/github/sync` with a slug.
 4. **SQL lives in `db.rs`** and uses `sqlx::query!` / `query_as!` where the
    shape is static. The `project_select!` macro builds `&'static str` SQL for
    the shared project+category SELECT; sqlx 0.9 rejects runtime-built strings
@@ -115,6 +118,7 @@ All routes need `Authorization: Bearer $ADMIN_TOKEN`. JSON in, JSON out.
 | GET | `/api/admin/submissions?status=pending\|approved\|rejected\|all` | review queue |
 | POST | `/api/admin/submissions/{id}/review` | `{"status":"approved","project":{...}}` or `{"status":"rejected"}` |
 | POST | `/api/admin/cache/purge` | drop the render cache |
+| POST | `/api/admin/github/sync` | `{"slug":"zed"}` refreshes that listing's GitHub facts now; no body requeues all |
 | GET | `/api/admin/jobs` | every job, published or not |
 | POST | `/api/admin/jobs` | create or update one job (keyed by `slug`); purges cache |
 | DELETE | `/api/admin/jobs/{slug}` | remove a job; purges cache |
@@ -144,6 +148,9 @@ Project payload (only `name`, `tagline`, `website_url` required):
 - `category` is a slug; it is created if missing, named from `category_name`
   or humanized from the slug.
 - `logo_url` null falls back to the site's favicon via DuckDuckGo's icon service.
+- `stars` is only a starting value for GitHub repositories: the in-app sync
+  replaces it within minutes and keeps it, `forks` and `last_commit_at` current
+  (read-only fields in responses). Send `stars` yourself only for other hosts.
 - `verified: true` shows the gold check. Only set it when you have confirmed
   the site is built with Rust (repo, engineering blog post, job posting).
 

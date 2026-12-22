@@ -56,6 +56,12 @@ async fn run(cfg: Config) -> anyhow::Result<()> {
     }
 
     let (state, app) = builtwithrust::build(cfg).await?;
+    if state.cfg.github.sync {
+        tracing::info!(token = state.github.has_token(), "GitHub repository sync enabled");
+        tokio::spawn(builtwithrust::github::run(state.clone()));
+    } else {
+        tracing::info!("GITHUB_SYNC=off: repository facts will not refresh");
+    }
     let addr: SocketAddr = state.cfg.bind_addr.parse()?;
     let listener = TcpListener::bind(addr).await?;
     tracing::info!("listening on http://{addr} (site_url={})", state.cfg.site_url);

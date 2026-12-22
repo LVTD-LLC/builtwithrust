@@ -90,7 +90,7 @@ pub fn home(d: HomeData<'_>) -> Markup {
                     label { "Sort / discover"
                         select name="sort" {
                             option value="" selected[d.browse.sort.is_empty()] { @if d.is_landing { "Recently added" } @else { "Recommended" } }
-                            @for (value, label) in [("newest", "Newest (ignore featured)"), ("recommended", "Recommended"), ("stars", "Most starred"), ("name", "Name A–Z"), ("gems", "Hidden gems · under 10k stars")] {
+                            @for (value, label) in [("newest", "Newest (ignore featured)"), ("recommended", "Recommended"), ("stars", "Most starred"), ("forks", "Most forked"), ("active", "Recently updated"), ("name", "Name A–Z"), ("gems", "Hidden gems · under 10k stars")] {
                                 @if value != "recommended" || d.is_landing || d.browse.sort == value {
                                     option value=(value) selected[d.browse.sort == value] { (label) }
                                 }
@@ -98,8 +98,8 @@ pub fn home(d: HomeData<'_>) -> Markup {
                         }
                     }
                 }
-                details class="browse-more" open[!d.browse.stack.is_empty() || !d.browse.license.is_empty() || !d.browse.source.is_empty() || !d.browse.stars.is_empty() || !d.browse.verified.is_empty()] {
-                    summary { "Refine by stack, license and more" }
+                details class="browse-more" open[!d.browse.stack.is_empty() || !d.browse.license.is_empty() || !d.browse.source.is_empty() || !d.browse.stars.is_empty() || !d.browse.forks.is_empty() || !d.browse.activity.is_empty() || !d.browse.verified.is_empty()] {
+                    summary { "Refine by stack, license, activity and more" }
                     div class="browse-secondary" {
                         (facet_select("stack", "Crate / stack", "Any stack", &d.facets.stacks, &d.browse.stack))
                         (facet_select("license", "License", "Any license", &d.facets.licenses, &d.browse.license))
@@ -114,6 +114,20 @@ pub fn home(d: HomeData<'_>) -> Markup {
                             select name="stars" {
                                 @for (value, label) in [("", "Any star count"), ("under-1000", "Under 1,000"), ("1000", "1,000 or more"), ("10000", "10,000 or more")] {
                                     option value=(value) selected[d.browse.stars == value] { (label) }
+                                }
+                            }
+                        }
+                        label { "GitHub forks"
+                            select name="forks" {
+                                @for (value, label) in [("", "Any fork count"), ("100", "100 or more"), ("1000", "1,000 or more")] {
+                                    option value=(value) selected[d.browse.forks == value] { (label) }
+                                }
+                            }
+                        }
+                        label { "Latest commit"
+                            select name="activity" {
+                                @for (value, label) in [("", "Any time"), ("30", "In the last 30 days"), ("180", "In the last 6 months"), ("365", "In the last year")] {
+                                    option value=(value) selected[d.browse.activity == value] { (label) }
                                 }
                             }
                         }
@@ -143,10 +157,15 @@ pub fn home(d: HomeData<'_>) -> Markup {
                     " · Featured first, then most starred."
                 } @else if d.browse.sort == "newest" {
                     " · Newest directory additions first."
+                } @else if d.browse.sort == "active" {
+                    " · Latest commit first."
+                } @else if d.browse.sort == "forks" {
+                    " · Most forked first."
                 }
             }
-            @if !d.projects.is_empty() && (!d.browse.stars.is_empty() || d.browse.sort == "stars" || d.browse.sort == "gems") {
-                p class="small muted browse-note" { "Stars are catalog snapshots, not live counts. Unknown counts are excluded from star filters." }
+            @if !d.projects.is_empty() && (!d.browse.stars.is_empty() || !d.browse.forks.is_empty() || !d.browse.activity.is_empty()
+                || matches!(d.browse.sort.as_str(), "stars" | "gems" | "forks" | "active")) {
+                p class="small muted browse-note" { "Stars, forks and latest commit are read from GitHub about once a day. Projects without a known value are left out of these filters and sort last." }
             }
             @if d.projects.is_empty() && !d.browse.is_default() {
                 p class="browse-empty" {

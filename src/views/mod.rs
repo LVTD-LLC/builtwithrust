@@ -226,6 +226,12 @@ pub fn project_card(p: &Project) -> Markup {
             p class="tagline" { (p.tagline) }
             ul class="stats" {
                 li { span { (star_icon()) "Stars" } span class="leader" {} span class="value" { (format_stars(p.stars)) } }
+                @if let Some(forks) = p.forks {
+                    li { span { (fork_icon()) "Forks" } span class="leader" {} span class="value" { (format_stars(Some(forks))) } }
+                }
+                @if let Some(date) = p.last_commit_date() {
+                    li { span { (commit_icon()) "Last commit" } span class="leader" {} span class="value" { (date) } }
+                }
                 li { span { (scale_icon()) "License" } span class="leader" {} span class="value" { (p.license.as_deref().unwrap_or("Unknown")) } }
                 li { span { (folder_icon()) "Category" } span class="leader" {} span class="value" { (p.category_name.as_deref().unwrap_or("—")) } }
             }
@@ -275,6 +281,14 @@ pub fn check_icon() -> Markup {
 pub fn star_icon() -> Markup {
     html! { svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true" { path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9L12 3z"; } }
 }
+// SVG children need explicit closing tags (`{}`): the HTML parser nests anything
+// after an unclosed SVG element inside it, where it is not drawn.
+pub fn fork_icon() -> Markup {
+    html! { svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" { circle cx="6" cy="5" r="2" {} circle cx="18" cy="5" r="2" {} circle cx="12" cy="19" r="2" {} path d="M6 7v2a3 3 0 0 0 3 3h6a3 3 0 0 0 3-3V7M12 12v5" {} } }
+}
+pub fn commit_icon() -> Markup {
+    html! { svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" { circle cx="12" cy="12" r="3.5" {} path d="M2 12h6.5M15.5 12H22" {} } }
+}
 pub fn scale_icon() -> Markup {
     html! { svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" { path d="M12 3v18M4 7h16M6 7l-3 7a3 3 0 0 0 6 0L6 7zM18 7l-3 7a3 3 0 0 0 6 0l-3-7"; } }
 }
@@ -282,7 +296,7 @@ pub fn folder_icon() -> Markup {
     html! { svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true" { path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6z"; } }
 }
 pub fn sun_icon() -> Markup {
-    html! { svg class="icon icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" { circle cx="12" cy="12" r="4"; path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"; } }
+    html! { svg class="icon icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" { circle cx="12" cy="12" r="4" {} path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" {} } }
 }
 pub fn moon_icon() -> Markup {
     html! { svg class="icon icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true" { path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"; } }

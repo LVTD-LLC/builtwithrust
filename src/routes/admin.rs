@@ -23,6 +23,7 @@ pub fn router(state: SharedState) -> Router<SharedState> {
         .route("/submissions", get(list_submissions))
         .route("/submissions/{id}/review", post(review_submission))
         .route("/cache/purge", post(purge_cache))
+        .route("/github/sync", post(github_sync))
         .route("/newsletter/features", get(newsletter_features))
         .route("/newsletter/features/{payment}/delivered/{issue}", post(newsletter_delivered))
         .route("/jobs", get(list_jobs).post(upsert_job))
@@ -191,6 +192,41 @@ async fn review_submission(
     Ok(Json(json!({ "submission": sub, "project": project })).into_response())
 }
 
+#[derive(Deserialize, Default)]
+struct GithubSyncBody {
+    /// Refresh this one listing now. Omit to requeue every GitHub-backed listing.
+    slug: Option<String>,
+}
+
+/// On-demand GitHub refresh. With a slug the facts are fetched before the
+/// response; without one the background sync works through the whole catalog.
+async fn github_sync(
+    State(state): State<SharedState>,
+    body: Option<Json<GithubSyncBody>>,
+) -> Result<Response, AppError> {
+    let Some(slug) = body.and_then(|b| b.0.slug) else {
+        let queued = db::requeue_github(&state.pool).await?;
+        state.github_wake.notify_one();
+        return Ok(Json(json!({ "queued": queued, "background_sync": state.cfg.github.sync })).into_response());
+    };
+    let Some(project) = db::project_by_slug(&state.pool, &slug).await? else {
+        return Ok(StatusCode::NOT_FOUND.into_response());
+    };
+    let outcome = match state.github.sync_project(&state.pool, &project).await? {
+        crate::github::Outcome::Synced(_) => "synced",
+        crate::github::Outcome::Skipped(reason) => reason,
+        crate::github::Outcome::Later => {
+            return Err(AppError::Status(
+                StatusCode::SERVICE_UNAVAILABLE,
+                "GitHub is rate limiting or unavailable; nothing changed. Try again later.".into(),
+            ));
+        }
+    };
+    state.cache.purge();
+    let project = db::project_by_slug(&state.pool, &slug).await?;
+    Ok(Json(json!({ "outcome": outcome, "project": project })).into_response())
+}
+
 async fn purge_cache(State(state): State<SharedState>) -> Response {
     let before = state.cache.len();
     state.cache.purge();
@@ -218,12 +254,22 @@ async fn delete_job(State(state): State<SharedState>, Path(slug): Path<String>) 
 async fn stats(State(state): State<SharedState>) -> Result<Response, AppError> {
     let projects = db::project_count(&state.pool).await?;
     let pending = db::list_submissions(&state.pool, Some("pending")).await?.len();
+    let (tracked, synced, due, failing) =
+        db::github_sync_counts(&state.pool, &db::now_plus_hours(-crate::github::REFRESH_HOURS)).await?;
     Ok(Json(json!({
         "projects": projects,
         "pending_submissions": pending,
         "cache_entries": state.cache.len(),
         "payments_enabled": state.cfg.payments_enabled(),
         "posthog_enabled": state.posthog.enabled(),
+        "github": {
+            "background_sync": state.cfg.github.sync,
+            "token": state.github.has_token(),
+            "repositories": tracked,
+            "synced": synced,
+            "due": due,
+            "failing": failing,
+        },
     }))
     .into_response())
 }

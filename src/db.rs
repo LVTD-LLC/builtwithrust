@@ -20,7 +20,11 @@ pub fn now() -> String {
 }
 
 pub fn now_plus_days(days: i64) -> String {
-    let t = OffsetDateTime::now_utc().replace_nanosecond(0).unwrap() + time::Duration::days(days);
+    now_plus_hours(days * 24)
+}
+
+pub fn now_plus_hours(hours: i64) -> String {
+    let t = OffsetDateTime::now_utc().replace_nanosecond(0).unwrap() + time::Duration::hours(hours);
     t.format(&Rfc3339).unwrap()
 }
 
@@ -68,6 +72,14 @@ pub struct Project {
     pub repo_url: Option<String>,
     pub logo_url: Option<String>,
     pub stars: Option<i64>,
+    /// Refreshed from GitHub together with `stars`; see `github.rs`.
+    pub forks: Option<i64>,
+    /// Latest commit on the repository's default branch, RFC3339 UTC.
+    pub last_commit_at: Option<String>,
+    #[serde(skip)]
+    pub github_pushed_at: Option<String>,
+    pub github_synced_at: Option<String>,
+    pub github_sync_error: Option<String>,
     pub license: Option<String>,
     pub stack: String,
     pub category_id: Option<i64>,
@@ -92,6 +104,12 @@ impl Project {
 
     pub fn is_verified(&self) -> bool {
         self.verified != 0
+    }
+
+    /// Latest default-branch commit as a calendar date, e.g. `Dec 20, 2026`.
+    pub fn last_commit_date(&self) -> Option<String> {
+        let at = OffsetDateTime::parse(self.last_commit_at.as_deref()?, &Rfc3339).ok()?;
+        at.format(time::macros::format_description!("[month repr:short] [day padding:none], [year]")).ok()
     }
 
     pub fn domain(&self) -> String {
@@ -361,7 +379,7 @@ macro_rules! project_select {
     ($tail:literal) => {
         concat!(
             "SELECT p.id, p.slug, p.name, p.tagline, p.description, p.website_url, p.repo_url, ",
-            "p.logo_url, p.stars, p.license, p.stack, p.category_id, p.verified, p.published, ",
+            "p.logo_url, p.stars, p.forks, p.last_commit_at, p.github_pushed_at, p.github_synced_at, p.github_sync_error, p.license, p.stack, p.category_id, p.verified, p.published, ",
             "(pf.project_slug IS NOT NULL) AS permanently_featured, p.featured_until, p.created_at, p.updated_at, c.slug AS category_slug, c.name AS category_name ",
             "FROM projects p LEFT JOIN categories c ON c.id = p.category_id ",
             "LEFT JOIN permanent_features pf ON pf.project_slug = p.slug ",
@@ -432,6 +450,10 @@ pub async fn project_count(pool: &Pool) -> sqlx::Result<i64> {
 }
 
 /// Insert or update a project keyed by slug. Returns the stored project.
+///
+/// Once GitHub has synced a listing its star count belongs to the sync, so an
+/// editor re-posting an older snapshot cannot move it backwards. Changing
+/// `repo_url` drops every synced fact and puts the listing first in the queue.
 pub async fn upsert_project(pool: &Pool, input: &ProjectInput) -> anyhow::Result<Project> {
     let slug = input.slug.as_deref().map(slugify).filter(|s| !s.is_empty()).unwrap_or_else(|| slugify(&input.name));
     anyhow::ensure!(!slug.is_empty(), "slug cannot be empty");
@@ -455,7 +477,15 @@ pub async fn upsert_project(pool: &Pool, input: &ProjectInput) -> anyhow::Result
            ON CONFLICT(slug) DO UPDATE SET
              name = excluded.name, tagline = excluded.tagline, description = excluded.description,
              website_url = excluded.website_url, repo_url = excluded.repo_url,
-             logo_url = excluded.logo_url, stars = excluded.stars, license = excluded.license,
+             logo_url = excluded.logo_url, license = excluded.license,
+             stars = CASE WHEN projects.github_synced_at IS NOT NULL AND projects.github_sync_error IS NULL
+                           AND projects.repo_url IS excluded.repo_url
+                          THEN projects.stars ELSE excluded.stars END,
+             forks = CASE WHEN projects.repo_url IS excluded.repo_url THEN projects.forks END,
+             last_commit_at = CASE WHEN projects.repo_url IS excluded.repo_url THEN projects.last_commit_at END,
+             github_pushed_at = CASE WHEN projects.repo_url IS excluded.repo_url THEN projects.github_pushed_at END,
+             github_synced_at = CASE WHEN projects.repo_url IS excluded.repo_url THEN projects.github_synced_at END,
+             github_sync_error = CASE WHEN projects.repo_url IS excluded.repo_url THEN projects.github_sync_error END,
              stack = excluded.stack, category_id = excluded.category_id,
              verified = excluded.verified, published = excluded.published,
              updated_at = excluded.updated_at"#,
@@ -483,6 +513,74 @@ pub async fn upsert_project(pool: &Pool, input: &ProjectInput) -> anyhow::Result
 pub async fn delete_project(pool: &Pool, slug: &str) -> sqlx::Result<bool> {
     let res = sqlx::query!(r#"DELETE FROM projects WHERE slug = ?"#, slug).execute(pool).await?;
     Ok(res.rows_affected() > 0)
+}
+
+// ---------------------------------------------------------------------------
+// GitHub repository facts (written only by `github.rs`)
+// ---------------------------------------------------------------------------
+
+/// The listing whose GitHub facts are oldest and due: never synced first, then
+/// anything last attempted before `cutoff`. Unpublished listings are included
+/// so they have real numbers the moment they go live.
+pub async fn next_github_due(pool: &Pool, cutoff: &str) -> sqlx::Result<Option<Project>> {
+    sqlx::query_as::<_, Project>(project_select!(
+        "WHERE p.repo_url LIKE '%github.com/%' AND (p.github_synced_at IS NULL OR p.github_synced_at < ?1) \
+         ORDER BY p.github_synced_at IS NOT NULL, p.github_synced_at, p.id LIMIT 1"
+    ))
+    .bind(cutoff)
+    .fetch_optional(pool)
+    .await
+}
+
+/// Store fresh facts. `updated_at` is left alone on purpose: it feeds sitemap
+/// `lastmod`, and a daily star count is not a content change.
+pub async fn save_github_facts(pool: &Pool, id: i64, facts: &crate::github::Facts) -> sqlx::Result<()> {
+    sqlx::query(
+        "UPDATE projects SET stars = ?, forks = ?, last_commit_at = ?, github_pushed_at = ?, \
+         github_synced_at = ?, github_sync_error = NULL WHERE id = ?",
+    )
+    .bind(facts.stars)
+    .bind(facts.forks)
+    .bind(&facts.last_commit_at)
+    .bind(&facts.pushed_at)
+    .bind(now())
+    .bind(id)
+    .execute(pool)
+    .await?;
+    Ok(())
+}
+
+/// Record an attempt that could not read the repository, keeping the last known values.
+pub async fn mark_github_skipped(pool: &Pool, id: i64, reason: &str) -> sqlx::Result<()> {
+    sqlx::query("UPDATE projects SET github_synced_at = ?, github_sync_error = ? WHERE id = ?")
+        .bind(now())
+        .bind(reason)
+        .bind(id)
+        .execute(pool)
+        .await?;
+    Ok(())
+}
+
+/// Put every GitHub-backed listing back in the queue. Returns how many.
+pub async fn requeue_github(pool: &Pool) -> sqlx::Result<u64> {
+    let res = sqlx::query("UPDATE projects SET github_synced_at = NULL WHERE repo_url LIKE '%github.com/%'")
+        .execute(pool)
+        .await?;
+    Ok(res.rows_affected())
+}
+
+/// `(GitHub-backed listings, synced without error, due before cutoff, failing)`.
+pub async fn github_sync_counts(pool: &Pool, cutoff: &str) -> sqlx::Result<(i64, i64, i64, i64)> {
+    sqlx::query_as(
+        "SELECT COUNT(*), \
+                COALESCE(SUM(github_synced_at IS NOT NULL AND github_sync_error IS NULL), 0), \
+                COALESCE(SUM(github_synced_at IS NULL OR github_synced_at < ?1), 0), \
+                COALESCE(SUM(github_sync_error IS NOT NULL), 0) \
+         FROM projects WHERE repo_url LIKE '%github.com/%'",
+    )
+    .bind(cutoff)
+    .fetch_one(pool)
+    .await
 }
 
 pub async fn extend_featured(pool: &Pool, project_id: i64, days: i64) -> sqlx::Result<()> {

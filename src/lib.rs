@@ -13,6 +13,7 @@ pub mod cache;
 pub mod config;
 pub mod db;
 pub mod directory;
+pub mod github;
 pub mod monitoring;
 pub mod newsletter;
 pub mod posthog;
@@ -42,6 +43,9 @@ pub struct AppState {
     /// Short hash of all embedded assets, used to cache-bust asset URLs.
     pub asset_version: String,
     pub signup_limiter: newsletter::SignupLimiter,
+    pub github: github::Github,
+    /// Wakes the background GitHub sync when an admin requeues listings.
+    pub github_wake: tokio::sync::Notify,
 }
 
 impl AppState {
@@ -75,7 +79,10 @@ pub async fn build(cfg: Config) -> anyhow::Result<(SharedState, axum::Router)> {
         }
         hex::encode(&h.finalize()[..6])
     };
+    let github = github::Github::new(http.clone(), &cfg.github.api_url, cfg.github.token.clone());
     let state = Arc::new(AppState {
+        github,
+        github_wake: tokio::sync::Notify::new(),
         cfg,
         pool,
         cache: PageCache::default(),

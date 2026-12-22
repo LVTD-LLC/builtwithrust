@@ -31,6 +31,7 @@ async fn app() -> (SharedState, Router, tempfile::TempDir) {
             price_id: "price_x".into(),
         }),
         feature_days: 30,
+        github: Default::default(),
         newsletter: None,
     };
     let (state, router) = builtwithrust::build(cfg).await.unwrap();

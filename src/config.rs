@@ -14,6 +14,23 @@ pub struct Config {
     pub newsletter: Option<NewsletterConfig>,
     pub sentry_dsn: Option<String>,
     pub sentry_environment: String,
+    pub github: GithubConfig,
+}
+
+/// GitHub repository sync (stars, forks, latest commit). See `github.rs`.
+#[derive(Clone, Debug)]
+pub struct GithubConfig {
+    /// Run the background refresh while serving.
+    pub sync: bool,
+    pub api_url: String,
+    /// Optional: raises the rate limit from 60 to 5,000 requests an hour.
+    pub token: Option<String>,
+}
+
+impl Default for GithubConfig {
+    fn default() -> Self {
+        Self { sync: false, api_url: "https://api.github.com".into(), token: None }
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -89,6 +106,11 @@ impl Config {
                     turnstile: TurnstileConfig::from_env(),
                 }
             }),
+            github: GithubConfig {
+                sync: !matches!(opt("GITHUB_SYNC").as_deref(), Some("off" | "false" | "0")),
+                api_url: opt("GITHUB_API_URL").unwrap_or_else(|| GithubConfig::default().api_url),
+                token: opt("GITHUB_API_TOKEN"),
+            },
             posthog,
             stripe,
             feature_days: 7,
