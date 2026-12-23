@@ -528,5 +528,42 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px soli
 .like-btn:hover, .like-btn[aria-pressed=true] { color: var(--accent); border-color: currentColor; }
 .like-btn[aria-pressed=true] svg { fill: currentColor; }
 .like-btn:disabled { cursor: wait; }
-#liked-projects { margin: 24px 0; }
 #like-status:not(:empty) { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); padding: 10px 16px; background: var(--fg); color: var(--bg); border-radius: 12px; z-index: 20; }
+
+/* The personal collection stays a single column even with just one project. */
+body:has(#collection) #liked-nav { color: var(--accent); font-weight: 600; }
+.saved-wrap { max-width: 820px; margin: 0 auto; padding: clamp(24px, 5vw, 52px) 0 84px; min-height: 65vh; }
+.saved-back, .saved-note, #liked-loading { color: var(--fg-muted); font-size: 13px; }
+.saved-back:hover { color: var(--accent); }
+.saved-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin: 18px 0 26px; }
+.saved-head h1 { display: flex; align-items: center; gap: 12px; font-size: clamp(29px, 5vw, 40px); letter-spacing: -.04em; }
+#liked-count { background: var(--accent-soft); color: var(--accent); border-radius: 99px; padding: 5px 10px; font: 600 15px var(--mono); letter-spacing: 0; }
+#liked-sort { padding: 8px 12px; border: 1px solid var(--border-strong); border-radius: 9px; font: inherit; font-size: 14px; color: var(--fg); background: var(--card); cursor: pointer; }
+#liked-projects { list-style: none; padding: 0; margin: 0; border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--shadow); }
+.saved-row { display: flex; align-items: center; gap: 12px; padding-right: 22px; background: var(--card); }
+.saved-row:first-child { border-radius: 16px 16px 0 0; }
+.saved-row:last-child { border-radius: 0 0 16px 16px; }
+.saved-row:only-child { border-radius: 16px; }
+.saved-row + .saved-row { border-top: 1px solid var(--border); }
+.saved-row > a { display: flex; align-items: flex-start; gap: 16px; flex: 1; min-width: 0; padding: 22px 0 22px 22px; overflow-wrap: anywhere; }
+.saved-row > a:hover { text-decoration: none; }
+.saved-row > a:hover h2 { color: var(--accent); }
+.saved-row .logo { width: 44px; height: 44px; flex: none; border-radius: 11px; }
+.saved-row h2 { font-size: 19px; line-height: 1.3; }
+.saved-row p { margin: 4px 0 10px; }
+.saved-meta, .saved-meta span { display: flex; align-items: center; gap: 6px; color: var(--fg-muted); font-size: 13px; }
+.saved-meta { gap: 16px; }
+.saved-row .like-btn { background: var(--accent-soft); border-color: transparent; border-radius: 99px; min-height: 42px; padding: 0 14px; }
+.saved-row .like-btn:hover { border-color: currentColor; }
+.saved-note, #liked-loading { margin-top: 20px; }
+@media (max-width: 540px) {
+  .saved-row { align-items: flex-start; padding-right: 12px; gap: 8px; }
+  .saved-row > a { display: grid; grid-template-columns: 36px 1fr; gap: 10px; padding: 16px 0 16px 14px; }
+  .saved-row .logo { width: 36px; height: 36px; }
+  .saved-row h2 { padding: 6px 0; font-size: 17px; }
+  .saved-row p, .saved-meta { margin-left: -46px; }
+  .saved-meta { flex-wrap: wrap; gap: 6px 12px; }
+  .saved-row .like-btn { margin-top: 14px; padding: 0 10px; }
+}
+.saved-initial { display: grid; place-items: center; font-weight: 700; font-size: 19px; color: var(--accent); background: var(--accent-soft); }
+.saved-row .badge-verified { margin-left: 5px; }

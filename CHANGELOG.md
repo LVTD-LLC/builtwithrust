@@ -2,6 +2,7 @@
 
 ## 2026-12-23
 
+- Show Liked only after the first like and give saved projects a compact, sortable list.
 - Add anonymous project likes, a browser-local Liked list and Most liked sorting.
 - Add Krokiet to the homepage's popular Rust apps: its repository went from 45% to 56% Rust today. An app whose repository falls under half Rust now moves to the "less than half" line instead of leaving the section.
 - List popular apps written in Rust on the homepage, below the newest projects: 20 editors, terminals, design, video and desktop apps with the systems each one runs on (checked December 23, 2026), the current GitHub stars and Rust's share of the repository. An app drops out when its repository falls under half Rust. Popular apps with less Rust (AppFlowy, Krokiet, DBX, Anki) and closed-source products (Discord, Figma, 1Password) are named separately.

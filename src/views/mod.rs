@@ -135,7 +135,7 @@ pub fn layout(state: &AppState, page: Page<'_>) -> Markup {
                             a href="/" { "Projects" }
                             a href="/guides" { "Guides" }
                             a href="/jobs" { "Jobs" }
-                            a href="/liked" { "Liked" }
+                            a href="/liked" id="liked-nav" hidden { "Liked" }
                         }
                         div class="header-actions" {
                             form class="search-mini" action="/" method="get" role="search" {
@@ -320,6 +320,34 @@ fn like_button(p: &Project) -> Markup {
                 path d="M12 21 3.5 12.5C-2 6 6 0 12 6 18 0 26 6 20.5 12.5Z" {}
             }
             span { (p.likes) }
+        }
+    }
+}
+
+pub fn saved_projects(projects: &[Project]) -> Markup {
+    html! {
+        @for (rank,p) in projects.iter().enumerate() {
+            li class="saved-row" data-rank=(rank) data-name=(p.name) data-stars=(p.stars.unwrap_or(-1)) {
+                a href={ "/projects/" (p.slug) }
+                    data-ph-capture-attribute-bwr-action="project_open"
+                    data-ph-capture-attribute-bwr-project=(p.slug)
+                    data-ph-capture-attribute-bwr-surface="liked"
+                    data-ph-capture-attribute-bwr-schema="1" {
+                    img class="logo" src=(p.logo()) alt="" width="44" height="44" loading="lazy";
+                    div {
+                        h2 {
+                            (p.name)
+                            @if p.is_verified() { span class="badge-verified" title="Verified" { (check_icon()) } }
+                        }
+                        p { (p.tagline) }
+                        div class="saved-meta" {
+                            @if let Some(category) = &p.category_name { span { (category) } }
+                            @if p.stars.is_some() { span title="GitHub stars" { (star_icon()) (format_stars(p.stars)) } }
+                        }
+                    }
+                }
+                (like_button(p))
+            }
         }
     }
 }
