@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO project_likes(project_id, token_hash) VALUES (?, ?) ON CONFLICT DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "244cea64f74b1132c5dd1dc04b132412b5d5d46fe69cfe7a9b00119fc8640842"
+}

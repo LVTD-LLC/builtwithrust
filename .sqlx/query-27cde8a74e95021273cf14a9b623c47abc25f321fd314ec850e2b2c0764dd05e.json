@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "DELETE FROM project_likes WHERE project_id = ? AND token_hash = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "27cde8a74e95021273cf14a9b623c47abc25f321fd314ec850e2b2c0764dd05e"
+}

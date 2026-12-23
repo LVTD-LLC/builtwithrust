@@ -63,6 +63,7 @@ pub struct CategoryCount {
 
 #[derive(Debug, Clone, Serialize, FromRow)]
 pub struct Project {
+    pub likes: i64,
     pub id: i64,
     pub slug: String,
     pub name: String,
@@ -408,6 +409,7 @@ macro_rules! project_select {
     ($tail:literal) => {
         concat!(
             "SELECT p.id, p.slug, p.name, p.tagline, p.description, p.website_url, p.repo_url, ",
+            "(SELECT count(*) FROM project_likes l WHERE l.project_id = p.id) AS likes, ",
             "p.logo_url, p.stars, p.forks, p.last_commit_at, p.languages, p.github_pushed_at, p.github_synced_at, p.github_sync_error, p.license, p.stack, p.category_id, p.verified, p.published, ",
             "(pf.project_slug IS NOT NULL) AS permanently_featured, p.featured_until, p.created_at, p.updated_at, c.slug AS category_slug, c.name AS category_name ",
             "FROM projects p LEFT JOIN categories c ON c.id = p.category_id ",
@@ -984,4 +986,37 @@ pub async fn fulfill_job_checkout(pool: &Pool, session: &str) -> sqlx::Result<bo
     }
     tx.commit().await?;
     Ok(job.is_some())
+}
+
+pub async fn set_like(pool: &Pool, slug: &str, hash: &[u8], liked: bool) -> sqlx::Result<Option<(i64, bool)>> {
+    let mut tx = pool.begin_with("BEGIN IMMEDIATE").await?;
+    let Some(id) = sqlx::query_scalar!("SELECT id FROM projects WHERE slug = ? AND published = 1", slug)
+        .fetch_optional(&mut *tx)
+        .await?
+    else {
+        return Ok(None);
+    };
+    let result = if liked {
+        sqlx::query!("INSERT INTO project_likes(project_id, token_hash) VALUES (?, ?) ON CONFLICT DO NOTHING", id, hash)
+            .execute(&mut *tx)
+            .await?
+    } else {
+        sqlx::query!("DELETE FROM project_likes WHERE project_id = ? AND token_hash = ?", id, hash)
+            .execute(&mut *tx)
+            .await?
+    };
+    let count = sqlx::query_scalar!(r#"SELECT count(*) AS "count!: i64" FROM project_likes WHERE project_id = ?"#, id)
+        .fetch_one(&mut *tx)
+        .await?;
+    tx.commit().await?;
+    Ok(Some((count, result.rows_affected() != 0)))
+}
+
+pub async fn liked_projects(pool: &Pool, slugs: &[String]) -> sqlx::Result<Vec<Project>> {
+    sqlx::query_as::<_, Project>(project_select!(
+        "JOIN json_each(?) saved ON p.slug = saved.value WHERE p.published = 1 ORDER BY saved.key"
+    ))
+    .bind(serde_json::to_string(slugs).expect("string list"))
+    .fetch_all(pool)
+    .await
 }

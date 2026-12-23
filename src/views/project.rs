@@ -31,6 +31,7 @@ pub fn show(
                     p class="tagline-lg" { (p.tagline) }
                 }
                 div class="project-actions" {
+                    (super::like_button(p))
                     @if p.slug == "rqbit" && p.website_url.trim_end_matches('/') == "https://github.com/ikatson/rqbit"
                         && p.repo_url.as_deref().map(|url| url.trim_end_matches('/')) == Some("https://github.com/ikatson/rqbit") {
                         a class="btn btn-primary" href="https://github.com/ikatson/rqbit/releases/latest?ref=builtwithrust.com"

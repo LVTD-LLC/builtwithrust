@@ -90,7 +90,7 @@ pub fn home(d: HomeData<'_>) -> Markup {
                     label { "Sort / discover"
                         select name="sort" {
                             option value="" selected[d.browse.sort.is_empty()] { @if d.is_landing { "Recently added" } @else { "Recommended" } }
-                            @for (value, label) in [("newest", "Newest (ignore featured)"), ("recommended", "Recommended"), ("stars", "Most starred"), ("forks", "Most forked"), ("active", "Recently updated"), ("name", "Name A–Z"), ("gems", "Hidden gems · under 10k stars")] {
+                            @for (value, label) in [("newest", "Newest (ignore featured)"), ("recommended", "Recommended"), ("likes", "Most liked"), ("stars", "Most starred"), ("forks", "Most forked"), ("active", "Recently updated"), ("name", "Name A–Z"), ("gems", "Hidden gems · under 10k stars")] {
                                 @if value != "recommended" || d.is_landing || d.browse.sort == value {
                                     option value=(value) selected[d.browse.sort == value] { (label) }
                                 }
