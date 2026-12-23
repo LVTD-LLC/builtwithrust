@@ -428,7 +428,7 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px soli
 .popular-apps-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 8px 32px; margin: 20px 0 8px; }
 .popular-apps h3 { margin: 0 0 10px; }
 .popular-apps .rust-share-list .muted { display: block; }
-.popular-apps > #popular-rust-apps-title { font-size: 20px; margin: 0 0 8px; }
+.popular-apps > h2#popular-rust-apps-title { font-size: 20px; margin: 0 0 8px; }
 
 /* Select menus. One closed state for every select on the site, and a styled
    option list where the browser supports customizable selects. Elsewhere the
