@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-23
+
+- List popular apps written in Rust on the homepage, below the newest projects: 20 editors, terminals, design, video and desktop apps with the systems each one runs on (checked December 23, 2026), the current GitHub stars and Rust's share of the repository. An app drops out when its repository falls under half Rust. Popular apps with less Rust (AppFlowy, Krokiet, DBX, Anki) and closed-source products (Discord, Figma, 1Password) are named separately.
+
 ## 2026-12-22
 
 - Redesigned project pages with a repository Rust meter, linked reading list, and responsive project details.

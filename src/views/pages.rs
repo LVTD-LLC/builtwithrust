@@ -306,6 +306,7 @@ pub fn home(d: HomeData<'_>) -> Markup {
             (newsletter_form(newsletter, None, ""))
         }
         @if d.query.is_none() && d.active_category.is_none() && d.browse.is_default() {
+            (super::popular_apps::section(d.projects))
             section class="task-guide prose" aria-labelledby="self-hosted-home-title" {
                 h2 id="self-hosted-home-title" { "Which Rust apps can you host yourself?" }
                 p { a href="/guides/self-hosted-rust-apps" { "Compare 12 self-hosted servers by job, setup and measured memory →" } }

@@ -21,7 +21,7 @@ pub fn has_answer(p: &Project) -> bool {
 }
 
 /// `97.2%`, `100%`, and never a rounded-up 100% for a repository that has other code.
-fn percent(share: f64) -> String {
+pub fn percent(share: f64) -> String {
     if share >= 100.0 {
         return "100%".into();
     }
@@ -36,6 +36,11 @@ fn next_largest(others: &[String]) -> String {
         [only] => format!(" The next largest is {only}."),
         [rest @ .., last] => format!(" The next largest are {} and {last}.", rest.join(", ")),
     }
+}
+
+/// The same share as a number, for lists that compare several projects.
+pub fn repository_share(p: &Project) -> Option<f64> {
+    rust_share(&p.language_shares())
 }
 
 /// Sidebar value.

@@ -421,7 +421,14 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px soli
 .category-guides section, .category-guides [id$="-workflows"], .category-guides #design-handoffs { margin-bottom: 12px; }
 .category-guides .rust-share-list { margin: 0 0 14px; padding-left: 18px; }
 .category-guides .rust-share-list li { margin-bottom: 6px; overflow-wrap: anywhere; }
-.category-guides .rust-share-list a, .category-guides .source-links a { text-decoration: underline; text-underline-offset: 3px; }
+.category-guides .rust-share-list a, .category-guides .source-links a, .popular-apps p a { text-decoration: underline; text-underline-offset: 3px; }
+
+/* Homepage list of well-known apps: one column per job where there is room. */
+.popular-apps { margin-bottom: 40px; scroll-margin-top: 90px; }
+.popular-apps-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 8px 32px; margin: 20px 0 8px; }
+.popular-apps h3 { margin: 0 0 10px; }
+.popular-apps .rust-share-list .muted { display: block; }
+.popular-apps > #popular-rust-apps-title { font-size: 20px; margin: 0 0 8px; }
 
 /* Select menus. One closed state for every select on the site, and a styled
    option list where the browser supports customizable selects. Elsewhere the
