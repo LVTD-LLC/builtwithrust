@@ -1,6 +1,19 @@
 (() => {
   const list = document.getElementById("liked-projects");
-  if (!list && !document.querySelector("[data-like]")) return;
+  const nav = document.getElementById("liked-nav");
+  const collection = document.getElementById("collection");
+  const order = document.getElementById("liked-sort");
+
+  function sortRows() {
+    const rows = [...list.children];
+    rows.sort((a, b) => {
+      if (order.value === "name") return a.dataset.name.localeCompare(b.dataset.name);
+      if (order.value === "stars") return b.dataset.stars - a.dataset.stars;
+      return a.dataset.rank - b.dataset.rank;
+    });
+    list.replaceChildren(...rows);
+  }
+  order?.addEventListener("change", sortRows);
 
   const prefix = "bwr:like:";
   const status = document.createElement("div");
@@ -26,15 +39,13 @@
   async function refresh() {
     const id = ++loadId;
     try {
+      const keys = Object.keys(localStorage)
+        .filter(k => k.startsWith(prefix) && saved(localStorage.getItem(k)));
+      nav.hidden = !keys.length;
       if (list) {
-        const slugs = Object.keys(localStorage)
-          .filter(k => k.startsWith(prefix) && saved(localStorage.getItem(k)))
-          .sort((a,b) => localStorage.getItem(b).localeCompare(localStorage.getItem(a)))
+        if (!keys.length) return location.replace("/");
+        const slugs = keys.sort((a,b) => localStorage.getItem(b).localeCompare(localStorage.getItem(a)))
           .map(k => k.slice(prefix.length));
-        if (!slugs.length) {
-          list.textContent = "No likes yet. Tap the heart on a project to save it here.";
-          return;
-        }
         const res = await fetch("/api/liked", {
           method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(slugs)
         });
@@ -42,13 +53,31 @@
         const html = await res.text();
         if (id !== loadId) return;
         list.innerHTML = html;
+        list.querySelectorAll("img").forEach(img => {
+          img.onerror = () => {
+            const initial = document.createElement("span");
+            initial.className = "logo saved-initial";
+            initial.setAttribute("aria-hidden", "true");
+            initial.textContent = Array.from(img.closest("li").dataset.name)[0];
+            img.replaceWith(initial);
+          };
+        });
+        const count = list.childElementCount;
+        if (!count) return location.replace("/");
+        document.getElementById("liked-count").textContent = count;
+        order.hidden = count < 2;
+        sortRows();
+        collection.hidden = false;
+        document.getElementById("liked-loading").hidden = true;
       }
       document.querySelectorAll("[data-like]").forEach(button => {
         render(button, saved(localStorage.getItem(prefix + button.dataset.like)));
       });
     } catch {
-      if (list) list.textContent = "Could not load likes. Check site storage and reload.";
-      else notify("Enable site storage to save likes.");
+      if (id !== loadId || !list) return;
+      const loading = document.getElementById("liked-loading");
+      loading.hidden = false;
+      loading.textContent = "Could not load likes. Check site storage and reload.";
     }
   }
 
@@ -67,7 +96,7 @@
     else localStorage.removeItem(key);
     render(button, liked, total);
     notify(liked ? "Saved to Liked in this browser" : "Removed from Liked");
-    if (list) await refresh();
+    await refresh();
   }
 
   document.addEventListener("click", async event => {

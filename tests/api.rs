@@ -2211,4 +2211,9 @@ async fn anonymous_likes_are_idempotent_and_sort_the_directory() {
     let (_, headers, body) = send(&router, req).await;
     assert_eq!(headers[header::CACHE_CONTROL], "no-store");
     assert_eq!(card_slugs(&body), ["beta"]);
+    assert!(body.contains("class=\"saved-row\""));
+    let home = send(&router, get("/")).await.2;
+    assert!(home.contains("id=\"liked-nav\" hidden"));
+    let liked = send(&router, get("/liked")).await.2;
+    assert!(liked.contains("id=\"collection\" hidden"));
 }

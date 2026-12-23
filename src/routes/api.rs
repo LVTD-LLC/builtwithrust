@@ -541,5 +541,5 @@ pub async fn liked(
         return Err(bad_request("Invalid list"));
     }
     let projects = db::liked_projects(&state.pool, &slugs).await?;
-    Ok(html_now(crate::views::project_grid(&projects)))
+    Ok(html_now(crate::views::saved_projects(&projects)))
 }

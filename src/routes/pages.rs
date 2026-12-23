@@ -582,10 +582,22 @@ pub async fn liked(State(state): State<SharedState>, headers: HeaderMap) -> Resu
             "Projects saved in this browser.",
             "/liked",
             maud::html! {
-                h1 {"Liked projects"}
-                p class="muted" {"Saved in this browser only. Clearing site data removes your list."}
-                div id="liked-projects" {noscript {"Enable JavaScript to see your likes."}}
-                p {a href="/" {"Browse projects →"}}
+                div class="saved-wrap" {
+                    a class="saved-back" href="/" { "← All projects" }
+                    p id="liked-loading" role="status" { "Loading your likes…" }
+                    section id="collection" hidden {
+                        div class="saved-head" {
+                            h1 { "Liked projects" span id="liked-count" {} }
+                            select id="liked-sort" aria-label="Sort liked projects" {
+                                option value="recent" { "Recently liked" }
+                                option value="name" { "Name A–Z" }
+                                option value="stars" { "Most starred" }
+                            }
+                        }
+                        ul id="liked-projects" {}
+                        p class="saved-note" { "Saved in this browser only. Select a filled heart to remove a project." }
+                    }
+                }
             },
         ))
     })
