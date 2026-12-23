@@ -458,3 +458,44 @@ async fn listing_pages_say_how_much_of_the_repository_is_rust() {
     let (_, body) = send(&router, page("/projects/pure")).await;
     assert!(answer(&body).unwrap().contains("Rust is 90% of the code"));
 }
+
+/// The homepage list reads each app's Rust share from the synced repository data.
+#[tokio::test]
+async fn homepage_lists_popular_rust_apps_by_measured_share() {
+    let (_state, router, fake, _dir) = app(None).await;
+    for (slug, rust, other) in [("zed", 985, 15), ("cap", 628, 372), ("rustdesk", 701, 299), ("anki", 340, 660)] {
+        let repo = format!("acme/{slug}");
+        fake.repos.lock().unwrap().insert(
+            repo.clone(),
+            Repo { stars: 12000, forks: 1, pushed_at: "2026-12-01T00:00:00Z", commit_at: "2026-12-01T00:00:00Z" },
+        );
+        fake.languages.lock().unwrap().insert(repo.clone(), json!({ "Rust": rust, "TypeScript": other }));
+        add(&router, listing(slug, Some(&format!("https://github.com/{repo}")), None)).await;
+    }
+    add(&router, listing("discord", None, None)).await;
+
+    // Without language data there is nothing to rank, so the section stays out.
+    assert!(!send(&router, page("/")).await.1.contains("popular-rust-apps"));
+    for slug in ["zed", "cap", "rustdesk", "anki"] {
+        assert_eq!(sync(&router, slug).await.0, StatusCode::OK);
+    }
+
+    let (_, home) = send(&router, page("/")).await;
+    let section = home.split("id=\"popular-rust-apps\"").nth(1).unwrap().split("</section>").next().unwrap();
+    assert!(section.contains("Windows, macOS, Linux · 98.5% Rust · 12.0k stars"));
+    assert!(section.contains("62.8% Rust") && section.contains("70.1% Rust"));
+    assert!(section.contains("data-ph-capture-attribute-bwr-surface=\"popular_apps\""));
+    let (listed, elsewhere) = section.split_once("less than half of the repository").unwrap();
+    assert!(!listed.contains("/projects/anki") && elsewhere.contains("anki</a> (34%)."));
+    assert!(elsewhere.contains("/projects/discord") && !section.contains("/projects/figma"));
+    assert!(home.find("id=\"projects\"").unwrap() < home.find("id=\"popular-rust-apps\"").unwrap());
+    for path in ["/?sort=stars", "/?page=2", "/?q=zed", "/categories/tools"] {
+        assert!(!send(&router, page(path)).await.1.contains("popular-rust-apps"), "{path}");
+    }
+
+    // A repository that is now mostly another language moves out of the list.
+    fake.languages.lock().unwrap().insert("acme/cap".into(), json!({ "Rust": 40, "TypeScript": 60 }));
+    fake.repos.lock().unwrap().get_mut("acme/cap").unwrap().pushed_at = "2026-12-22T00:00:00Z";
+    sync(&router, "cap").await;
+    assert!(!send(&router, page("/")).await.1.contains("popular-rust-apps"), "two apps are not a list");
+}

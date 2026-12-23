@@ -23,6 +23,7 @@ pub mod niri_context;
 pub mod pages;
 pub mod pingora_context;
 pub mod polars_csv_guide;
+pub mod popular_apps;
 pub mod presentation_guide;
 pub mod project;
 pub mod pueue_guide;
