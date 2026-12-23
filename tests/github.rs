@@ -463,7 +463,9 @@ async fn listing_pages_say_how_much_of_the_repository_is_rust() {
 #[tokio::test]
 async fn homepage_lists_popular_rust_apps_by_measured_share() {
     let (_state, router, fake, _dir) = app(None).await;
-    for (slug, rust, other) in [("zed", 985, 15), ("cap", 628, 372), ("rustdesk", 701, 299), ("anki", 340, 660)] {
+    for (slug, rust, other) in
+        [("zed", 985, 15), ("cap", 628, 372), ("rustdesk", 701, 299), ("krokiet", 563, 437), ("anki", 340, 660)]
+    {
         let repo = format!("acme/{slug}");
         fake.repos.lock().unwrap().insert(
             repo.clone(),
@@ -476,7 +478,7 @@ async fn homepage_lists_popular_rust_apps_by_measured_share() {
 
     // Without language data there is nothing to rank, so the section stays out.
     assert!(!send(&router, page("/")).await.1.contains("popular-rust-apps"));
-    for slug in ["zed", "cap", "rustdesk", "anki"] {
+    for slug in ["zed", "cap", "rustdesk", "krokiet", "anki"] {
         assert_eq!(sync(&router, slug).await.0, StatusCode::OK);
     }
 
@@ -493,9 +495,16 @@ async fn homepage_lists_popular_rust_apps_by_measured_share() {
         assert!(!send(&router, page(path)).await.1.contains("popular-rust-apps"), "{path}");
     }
 
-    // A repository that is now mostly another language moves out of the list.
+    // A repository that is now mostly another language moves to the second line.
     fake.languages.lock().unwrap().insert("acme/cap".into(), json!({ "Rust": 40, "TypeScript": 60 }));
     fake.repos.lock().unwrap().get_mut("acme/cap").unwrap().pushed_at = "2026-12-22T00:00:00Z";
     sync(&router, "cap").await;
+    let (_, home) = send(&router, page("/")).await;
+    let section = home.split("id=\"popular-rust-apps\"").nth(1).unwrap().split("</section>").next().unwrap();
+    let (listed, elsewhere) = section.split_once("less than half of the repository").unwrap();
+    assert!(listed.contains("/projects/krokiet") && !listed.contains("/projects/cap"));
+    assert!(elsewhere.contains("cap</a> (40%) and "));
+
+    send(&router, admin("DELETE", "/api/admin/projects/zed", json!({}))).await;
     assert!(!send(&router, page("/")).await.1.contains("popular-rust-apps"), "two apps are not a list");
 }
