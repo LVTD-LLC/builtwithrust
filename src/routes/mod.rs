@@ -61,6 +61,9 @@ pub fn router(state: SharedState) -> Router {
         .route("/feature/success", get(pages::feature_success))
         .route("/feature/cancel", get(pages::feature_cancel))
         .route("/api/jobs/checkout", post(api::job_checkout))
+        .route("/liked", get(pages::liked))
+        .route("/api/liked", post(api::liked))
+        .route("/api/projects/{slug}/like", axum::routing::put(api::like))
         .route("/api/checkout", post(api::checkout))
         .route("/api/stripe/webhook", post(api::stripe_webhook))
         .route("/healthz", get(api::healthz))
@@ -244,6 +247,7 @@ async fn privacy(
     cached_html(&state, &headers, "privacy".into(), || async {
         Ok(page(&state, "Privacy", "How Built with Rust uses monitoring and analytics.", "/privacy", maud::html! {
             h1 { "Privacy" }
+            p { "Likes are saved in this browser. We store a hash of a random key per project to count likes and let you undo them. Opening Liked sends the saved project slugs to load their cards. Clearing site data removes your list, not the anonymous counts." }
             p { "We use PostHog for site analytics and Sentry to diagnose errors and performance problems. Sentry receives technical error stacks, sampled performance traces, structured operational logs and application metrics." }
             p { "On public directory pages without a query string or fragment, Sentry may record a masked session replay. Text and inputs are masked, media is blocked, and request bodies are not recorded. Replay is disabled on submission, newsletter and payment pages. Browser profiling is sampled on supported browsers." }
             p { "We do not intentionally send email addresses, credentials, form contents or search queries to Sentry. Monitoring data is used to operate and improve this site, not for advertising." }

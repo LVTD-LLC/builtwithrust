@@ -519,3 +519,14 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px soli
   .language-share summary span { display: block; float: none; margin-top: 4px; }
   .project-reading > a { padding: 12px; gap: 10px; align-items: start; }
 }
+
+.project-tile { position: relative; display: grid; min-width: 0; grid-template-columns: minmax(0,1fr); }
+.project-tile .pills { padding-right: 74px; min-height: 32px; }
+.project-tile .stats:last-child { margin-bottom: 44px; }
+.like-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 38px; padding: 0 10px; border-radius: 12px; border: 1px solid var(--border); background: var(--card); color: var(--fg-muted); font: inherit; font-size: 14px; cursor: pointer; }
+.project-tile .like-btn { position: absolute; right: 12px; bottom: 12px; }
+.like-btn:hover, .like-btn[aria-pressed=true] { color: var(--accent); border-color: currentColor; }
+.like-btn[aria-pressed=true] svg { fill: currentColor; }
+.like-btn:disabled { cursor: wait; }
+#liked-projects { margin: 24px 0; }
+#like-status:not(:empty) { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); padding: 10px 16px; background: var(--fg); color: var(--bg); border-radius: 12px; z-index: 20; }

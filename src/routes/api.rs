@@ -504,3 +504,42 @@ pub async fn feed(
         .insert_until(key, Bytes::from(xml), "application/rss+xml; charset=utf-8", "public, no-cache", deadline)
         .respond(&headers))
 }
+
+#[derive(Deserialize)]
+pub struct Like {
+    token: String,
+    liked: bool,
+}
+
+pub async fn like(
+    State(state): State<SharedState>,
+    axum::extract::Path(slug): axum::extract::Path<String>,
+    ClientIp(ip): ClientIp,
+    axum::Json(input): axum::Json<Like>,
+) -> Result<axum::Json<i64>, AppError> {
+    use sha2::{Digest, Sha256};
+    let mut token = [0u8; 16];
+    hex::decode_to_slice(input.token, &mut token).map_err(|_| bad_request("Invalid like key"))?;
+    if !state.like_limiter.allow_with_limits(ip_hash(&ip), 120, 12000) {
+        return Err(AppError::Status(StatusCode::TOO_MANY_REQUESTS, "Try again later".into()));
+    }
+    let hash = Sha256::digest(token);
+    let Some((count, changed)) = db::set_like(&state.pool, &slug, &hash, input.liked).await? else {
+        return Err(AppError::Status(StatusCode::NOT_FOUND, "Project not found".into()));
+    };
+    if changed {
+        state.cache.purge();
+    }
+    Ok(axum::Json(count))
+}
+
+pub async fn liked(
+    State(state): State<SharedState>,
+    axum::Json(slugs): axum::Json<Vec<String>>,
+) -> Result<Response, AppError> {
+    if slugs.len() > 1000 || slugs.iter().any(|s| s.len() > 256) {
+        return Err(bad_request("Invalid list"));
+    }
+    let projects = db::liked_projects(&state.pool, &slugs).await?;
+    Ok(html_now(crate::views::project_grid(&projects)))
+}

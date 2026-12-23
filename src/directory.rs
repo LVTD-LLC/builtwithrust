@@ -35,7 +35,7 @@ impl Browse {
             (&mut self.stars, &["under-1000", "1000", "10000"][..]),
             (&mut self.forks, &["100", "1000"][..]),
             (&mut self.activity, &["30", "180", "365"][..]),
-            (&mut self.sort, &["recommended", "stars", "forks", "active", "newest", "name", "gems"][..]),
+            (&mut self.sort, &["recommended", "likes", "stars", "forks", "active", "newest", "name", "gems"][..]),
         ] {
             if !allowed.contains(&value.as_str()) {
                 value.clear();
@@ -116,6 +116,7 @@ impl Browse {
             projects.sort_by_cached_key(|p| (p.name.to_lowercase(), p.slug.clone()));
             // Stable sorts retain alphabetical tie breaks. Unknown values always go last.
             match self.sort.as_str() {
+                "likes" => projects.sort_by_key(|p| std::cmp::Reverse(p.likes)),
                 "stars" => projects.sort_by_key(|p| std::cmp::Reverse(p.stars)),
                 "forks" => projects.sort_by_key(|p| std::cmp::Reverse(p.forks)),
                 "active" => projects.sort_by(|a, b| b.last_commit_at.cmp(&a.last_commit_at)),

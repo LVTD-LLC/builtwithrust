@@ -573,3 +573,21 @@ pub async fn not_found(State(state): State<SharedState>) -> Response {
     *resp.status_mut() = StatusCode::NOT_FOUND;
     resp.into_response()
 }
+
+pub async fn liked(State(state): State<SharedState>, headers: HeaderMap) -> Result<Response, AppError> {
+    cached_html(&state, &headers, "/liked".into(), || async {
+        Ok(page(
+            &state,
+            "Liked projects",
+            "Projects saved in this browser.",
+            "/liked",
+            maud::html! {
+                h1 {"Liked projects"}
+                p class="muted" {"Saved in this browser only. Clearing site data removes your list."}
+                div id="liked-projects" {noscript {"Enable JavaScript to see your likes."}}
+                p {a href="/" {"Browse projects →"}}
+            },
+        ))
+    })
+    .await
+}

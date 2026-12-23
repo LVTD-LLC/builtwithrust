@@ -121,6 +121,8 @@ pub fn layout(state: &AppState, page: Page<'_>) -> Markup {
                 }
                 // Apply the saved theme before first paint to avoid a flash.
                 script { (PreEscaped(THEME_BOOT)) }
+                script defer src=(state.asset_url("likes.js")) {}
+                @if page.path == "/liked" { meta name="robots" content="noindex"; }
                 @if let Some(ph) = state.posthog.config() {
                     script { (PreEscaped(posthog_snippet(&ph.key, &ph.host, &state.cfg.site_url))) }
                 }
@@ -133,6 +135,7 @@ pub fn layout(state: &AppState, page: Page<'_>) -> Markup {
                             a href="/" { "Projects" }
                             a href="/guides" { "Guides" }
                             a href="/jobs" { "Jobs" }
+                            a href="/liked" { "Liked" }
                         }
                         div class="header-actions" {
                             form class="search-mini" action="/" method="get" role="search" {
@@ -252,7 +255,7 @@ pub fn project_grid(projects: &[Project]) -> Markup {
         @if projects.is_empty() {
             p class="empty" { "Nothing here yet." }
         } @else {
-            div class="grid" { @for p in projects { (project_card(p)) } }
+            div class="grid" { @for p in projects { div class="project-tile" { (project_card(p)) (like_button(p)) } } }
         }
     }
 }
@@ -308,3 +311,15 @@ pub fn external_icon() -> Markup {
 }
 mod csv_discovery;
 mod design_guide;
+
+fn like_button(p: &Project) -> Markup {
+    html! {
+        button type="button" class="like-btn" data-like=(p.slug) aria-pressed="false"
+            aria-label={ "Like " (p.name) } title="Like and save in this browser" disabled {
+            svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" stroke="currentColor" stroke-width="2" fill="none" {
+                path d="M12 21 3.5 12.5C-2 6 6 0 12 6 18 0 26 6 20.5 12.5Z" {}
+            }
+            span { (p.likes) }
+        }
+    }
+}

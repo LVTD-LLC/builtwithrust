@@ -2178,3 +2178,37 @@ async fn terms_page_and_llms_txt_describe_the_site() {
     assert!(llms.contains("- [Terms](http://test.local/terms)"));
     assert!(llms.contains("(http://test.local/guides/self-hosted-rust-apps)"));
 }
+
+#[tokio::test]
+async fn anonymous_likes_are_idempotent_and_sort_the_directory() {
+    let (_, router, _dir) = app().await;
+    browse_catalog(&router).await;
+    let vote = |slug: &str, key: &str, liked: bool| {
+        Request::put(format!("/api/projects/{slug}/like"))
+            .header(header::CONTENT_TYPE, "application/json")
+            .body(Body::from(json!({"token":key,"liked":liked}).to_string()))
+            .unwrap()
+    };
+    let a = "a".repeat(32);
+    let b = "b".repeat(32);
+    assert_eq!(send(&router, vote("missing", &a, true)).await.0, StatusCode::NOT_FOUND);
+    assert_eq!(send(&router, vote("secret", &a, true)).await.0, StatusCode::NOT_FOUND);
+    assert_eq!(send(&router, vote("beta", "bad", true)).await.0, StatusCode::BAD_REQUEST);
+    let before = send(&router, get("/projects/beta")).await.2;
+    for (key, on, total) in [(&a, true, 1), (&a, true, 1), (&b, true, 2), (&a, false, 1), (&a, false, 1)] {
+        let (status, _, body) = send(&router, vote("beta", key, on)).await;
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(body, total.to_string());
+    }
+    let after = send(&router, get("/projects/beta")).await.2;
+    assert_ne!(before, after);
+    assert!(after.contains("data-like=\"beta\""));
+    assert_eq!(card_slugs(&send(&router, get("/?sort=likes")).await.2)[0], "beta");
+    let req = Request::post("/api/liked")
+        .header(header::CONTENT_TYPE, "application/json")
+        .body(Body::from(r#"["beta","missing","secret"]"#))
+        .unwrap();
+    let (_, headers, body) = send(&router, req).await;
+    assert_eq!(headers[header::CACHE_CONTROL], "no-store");
+    assert_eq!(card_slugs(&body), ["beta"]);
+}

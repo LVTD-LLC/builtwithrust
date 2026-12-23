@@ -42,6 +42,7 @@ pub struct AppState {
     pub http: reqwest::Client,
     /// Short hash of all embedded assets, used to cache-bust asset URLs.
     pub asset_version: String,
+    pub like_limiter: newsletter::SignupLimiter,
     pub signup_limiter: newsletter::SignupLimiter,
     pub github: github::Github,
     /// Wakes the background GitHub sync when an admin requeues listings.
@@ -90,6 +91,7 @@ pub async fn build(cfg: Config) -> anyhow::Result<(SharedState, axum::Router)> {
         stripe,
         http,
         asset_version,
+        like_limiter: newsletter::SignupLimiter::default(),
         signup_limiter: newsletter::SignupLimiter::default(),
     });
     let router = routes::router(state.clone());
