@@ -63,6 +63,7 @@ const GROUPS: &[Group] = &[
         apps: &[
             App { slug: "rustdesk", job: "remote desktop", runs_on: "Windows, macOS, Linux, Android, iOS" },
             App { slug: "jan", job: "chat with AI models on your own computer", runs_on: ALL_THREE },
+            App { slug: "krokiet", job: "duplicate file and similar image finder", runs_on: ALL_THREE },
             App { slug: "sniffnet", job: "network traffic monitor", runs_on: ALL_THREE },
             App { slug: "yaak", job: "API client", runs_on: ALL_THREE },
             App { slug: "espanso", job: "text expander", runs_on: ALL_THREE },
@@ -72,8 +73,8 @@ const GROUPS: &[Group] = &[
     },
 ];
 
-/// Popular apps whose repositories are mostly another language.
-const PARTLY_RUST: &[&str] = &["appflowy", "krokiet", "dbx", "anki"];
+/// Other popular apps whose repositories are mostly another language.
+const PARTLY_RUST: &[&str] = &["appflowy", "dbx", "anki"];
 
 /// Closed-source products: there is no repository to measure.
 const CLOSED_SOURCE: &[&str] = &["discord", "figma", "1password"];
@@ -119,8 +120,11 @@ pub fn section(projects: &[Project]) -> Markup {
     if groups.iter().map(|(_, apps)| apps.len()).sum::<usize>() < 3 {
         return html! {};
     }
-    let partly: Vec<Markup> = PARTLY_RUST
+    // Shares move with every push, so a listed app that dips under half is named here instead of vanishing.
+    let partly: Vec<Markup> = GROUPS
         .iter()
+        .flat_map(|g| g.apps.iter().map(|a| a.slug))
+        .chain(PARTLY_RUST.iter().copied())
         .filter_map(|slug| {
             let p = find(slug)?;
             let share = repository_share(p).filter(|share| *share < 50.0)?;
