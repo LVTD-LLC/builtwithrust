@@ -24,6 +24,8 @@ pub async fn home(
 
 const FRAMEWORKS_DESCRIPTION: &str = "Rust frameworks for web apps, desktop and mobile apps and games: what each one is for, what you write in it, what it is built on and its latest release.";
 
+const WEBSITES_DESCRIPTION: &str = "Real websites that use Rust, from crates.io and Docs.rs to Redlib: which part of each one is Rust, what it is built with and where to read the source code.";
+
 const GAMES_DESCRIPTION: &str = "Open-source games written in Rust, Rust rewrites of Cave Story and Minecraft, and emulators, with each repository's Rust share and latest release.";
 
 async fn directory_page(
@@ -50,9 +52,9 @@ async fn directory_page(
         && *browse == crate::directory::Browse { category: "games".into(), ..Default::default() };
     let show_frameworks_guide = path == "/categories/frameworks"
         && *browse == crate::directory::Browse { category: "frameworks".into(), ..Default::default() };
+    let show_websites_guide = path == "/categories/websites"
+        && *browse == crate::directory::Browse { category: "websites".into(), ..Default::default() };
     let body = v::home(v::HomeData {
-        show_website_examples: path == "/categories/websites"
-            && *browse == crate::directory::Browse { category: "websites".into(), ..Default::default() },
         show_music_tasks: path == "/categories/music-and-audio"
             && *browse == crate::directory::Browse { category: "music-and-audio".into(), ..Default::default() },
         developer_guide_site_url: show_guide.then_some(state.cfg.site_url.as_str()),
@@ -73,6 +75,7 @@ async fn directory_page(
         .then_some(state.cfg.site_url.as_str()),
         games_guide_site_url: show_games_guide.then_some(state.cfg.site_url.as_str()),
         frameworks_guide_site_url: show_frameworks_guide.then_some(state.cfg.site_url.as_str()),
+        websites_guide_site_url: show_websites_guide.then_some(state.cfg.site_url.as_str()),
         path,
         is_landing,
         projects: &projects,
@@ -88,6 +91,8 @@ async fn directory_page(
         "Games made with Rust"
     } else if show_frameworks_guide {
         "Rust frameworks for web, desktop and games"
+    } else if show_websites_guide {
+        "Websites built in Rust: real examples"
     } else {
         active.map_or("Explore projects", |c| c.name.as_str())
     };
@@ -95,6 +100,8 @@ async fn directory_page(
         GAMES_DESCRIPTION.to_string()
     } else if show_frameworks_guide {
         FRAMEWORKS_DESCRIPTION.to_string()
+    } else if show_websites_guide {
+        WEBSITES_DESCRIPTION.to_string()
     } else {
         active.map_or_else(
         || "Discover websites, apps and tools built with Rust.".to_string(),

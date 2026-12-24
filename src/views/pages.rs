@@ -5,7 +5,6 @@ use maud::{Markup, html};
 pub struct HomeData<'a> {
     pub path: &'a str,
     pub is_landing: bool,
-    pub show_website_examples: bool,
     pub show_music_tasks: bool,
     pub developer_guide_site_url: Option<&'a str>,
     pub data_guide_site_url: Option<&'a str>,
@@ -15,6 +14,7 @@ pub struct HomeData<'a> {
     pub document_guide_site_url: Option<&'a str>,
     pub games_guide_site_url: Option<&'a str>,
     pub frameworks_guide_site_url: Option<&'a str>,
+    pub websites_guide_site_url: Option<&'a str>,
     pub browse: &'a crate::directory::Browse,
     pub facets: &'a crate::directory::Facets,
     pub projects: &'a [Project],
@@ -208,27 +208,15 @@ pub fn home(d: HomeData<'_>) -> Markup {
             }
         }
         // Category guides sit below the catalog so visitors see projects first.
-        @if d.show_website_examples || d.show_music_tasks || d.developer_guide_site_url.is_some() || d.data_guide_site_url.is_some()
+        @if d.websites_guide_site_url.is_some() || d.show_music_tasks || d.developer_guide_site_url.is_some() || d.data_guide_site_url.is_some()
             || d.database_guide_site_url.is_some() || d.infrastructure_guide_site_url.is_some()
             || d.design_guide_site_url.is_some() || d.document_guide_site_url.is_some()
             || d.games_guide_site_url.is_some() || d.frameworks_guide_site_url.is_some()
         {
             section class="category-guides" aria-labelledby="category-guides-title" {
                 h2 id="category-guides-title" { "Guides and task notes" }
-                @if d.show_website_examples {
-                    @for (slug, label, detail) in [
-                        ("builtwithrust", "Built with Rust", " serves the directory you’re reading. Axum routes requests, Maud renders the HTML, and SQLite stores the catalog."),
-                        ("docs-rs", "Docs.rs", " builds documentation for crates published on crates.io. The pages it hosts come from rustdoc."),
-                    ] {
-                        @if d.projects.iter().any(|project| project.slug == slug) {
-                            p class="guide-note" {
-                                a href={ "/projects/" (slug) } data-ph-capture-attribute-bwr-action="project_open"
-                                    data-ph-capture-attribute-bwr-project=(slug)
-                                    data-ph-capture-attribute-bwr-surface="website_examples" data-ph-capture-attribute-bwr-schema="1" { (label) }
-                                (detail)
-                            }
-                        }
-                    }
+                @if let Some(site_url) = d.websites_guide_site_url {
+                    (super::websites_guide::examples(site_url, d.projects))
                 }
                 @if d.show_music_tasks {
                     @for (slug, label) in [
