@@ -2175,9 +2175,23 @@ async fn terms_page_and_llms_txt_describe_the_site() {
     assert_eq!(status, StatusCode::OK);
     assert_eq!(headers.get("content-type").unwrap(), "text/plain; charset=utf-8");
     assert!(llms.starts_with("# Built with Rust\n\n> "));
-    assert!(llms.contains("- [Probe Cat](http://test.local/categories/llms-probe-cat): 1 project built with Rust"));
+    // It teaches the search URL with the values this catalog accepts, and lists no projects.
+    assert!(llms.contains("Request `http://test.local/?q=...` and read the HTML"));
+    assert!(llms.contains("Current `category` values: "));
+    assert!(llms.contains("`llms-probe-cat`"));
+    assert!(llms.contains("`sort` (`newest`, `likes`, `stars`, `forks`, `active`, `name`, or `gems`"));
+    assert!(!llms.contains("/projects/llms-probe") && !llms.contains("Llms Probe"));
     assert!(llms.contains("- [Terms](http://test.local/terms)"));
-    assert!(llms.contains("(http://test.local/guides/self-hosted-rust-apps)"));
+    // Instructions come before the first section; under a heading every line is an absolute link.
+    assert!(llms.find("How to use it as an agent:").unwrap() < llms.find("\n## ").unwrap());
+    for line in llms.lines().skip_while(|l| !l.starts_with("## ")).filter(|l| !l.is_empty() && !l.starts_with("## ")) {
+        assert!(line.starts_with("- [") && line.contains("](http"), "{line}");
+    }
+    // The documented filters are the ones the directory honours.
+    let (_, _, hit) = send(&app, get("/?category=llms-probe-cat&source=unlisted&sort=name")).await;
+    assert!(hit.contains("Llms Probe"));
+    let (_, _, miss) = send(&app, get("/?category=llms-probe-cat&source=available")).await;
+    assert!(!miss.contains("href=\"/projects/llms-probe\""));
 }
 
 #[tokio::test]
