@@ -175,6 +175,7 @@ pub fn layout(state: &AppState, page: Page<'_>) -> Markup {
                         }
                         a href="/privacy" { "Privacy" }
                         a href="/terms" { "Terms" }
+                        a href="/llms.txt" { "llms.txt" }
 
                     }
                 }

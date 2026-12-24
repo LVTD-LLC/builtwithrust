@@ -2160,6 +2160,7 @@ async fn terms_page_and_llms_txt_describe_the_site() {
     assert!(terms.contains("Featured placement"));
     let (_, _, home) = send(&app, get("/")).await;
     assert!(home.contains(r#"<a href="/terms">Terms</a>"#));
+    assert!(home.contains(r#"<a href="/llms.txt">llms.txt</a>"#));
 
     send(
         &app,
