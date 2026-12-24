@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-24
+
+- Link to /llms.txt from the footer of every page, next to Privacy and Terms.
+
 ## 2026-12-23
 
 - Show Liked only after the first like and give saved projects a compact, sortable list.
