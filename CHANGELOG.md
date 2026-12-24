@@ -2,6 +2,7 @@
 
 ## 2026-12-24
 
+- Answer "which part of these websites is Rust?" on the Websites category: a section below the project list sorts the 12 listed sites by how they use Rust (server-rendered pages, a Rust server behind a JavaScript interface, pages built ahead of time, WebAssembly in the browser), with what each one is built with and its current Rust share, checked against source code on December 24, 2026. It replaces the two short examples there and points to the web framework comparison. New title and description for the Websites category's first page.
 - Turn /llms.txt into instructions for AI agents: how to search the directory by URL with every filter and its accepted values, what a project page contains, how to answer "is X written in Rust?", how featured placements affect order, how to query jobs and which feeds to follow. It no longer lists categories and guides as links.
 - Link to /llms.txt from the footer of every page, next to Privacy and Terms.
 

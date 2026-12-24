@@ -2084,6 +2084,70 @@ async fn physical_job_schema_uses_structured_addresses() {
     }
 }
 
+// The website examples are canonical-only, link only published listings and stay cached.
+#[tokio::test]
+async fn websites_category_explains_rust_parts_and_is_scoped_cached_and_dated() {
+    let (_state, app, _dir) = app().await;
+    for slug in ["redlib", "crates-io", "whatbpm", "sword-coast-map"] {
+        let mut project = sample_project(slug);
+        project["category"] = json!("websites");
+        project["category_name"] = json!("Websites");
+        assert_eq!(send(&app, admin_json("POST", "/api/admin/projects", project)).await.0, StatusCode::OK);
+    }
+    let (status, headers, body) = send(&app, get("/categories/websites")).await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(body.contains("<title>Websites built in Rust: real examples — Built with Rust</title>"));
+    assert!(body.contains("which part of each one is Rust"));
+    assert!(body.contains("rel=\"canonical\" href=\"http://test.local/categories/websites\""));
+    assert_eq!(body.matches("<h1>").count(), 1);
+    for id in [
+        "rust-website-examples",
+        "rust-websites-server",
+        "rust-websites-api",
+        "rust-websites-static",
+        "rust-websites-wasm",
+        "build-a-website-in-rust",
+    ] {
+        assert!(body.contains(&format!("id=\"{id}\"")), "missing section {id}");
+    }
+    assert!(!body.contains("href=\"/projects/docs-rs\""), "unlisted websites are not linked");
+    for slug in ["redlib", "crates-io", "whatbpm", "sword-coast-map"] {
+        assert!(body.contains(&format!("href=\"/projects/{slug}\" data-ph-capture-attribute-bwr-action=\"project_open\" data-ph-capture-attribute-bwr-project=\"{slug}\" data-ph-capture-attribute-bwr-surface=\"website_examples\"")));
+    }
+    assert!(body.contains("href=\"/categories/frameworks#rust-frameworks\""));
+    assert!(body.find("id=\"projects\"").unwrap() < body.find("id=\"rust-website-examples\"").unwrap());
+    let source = include_str!("../src/views/websites_guide.rs");
+    let slugs: std::collections::HashSet<&str> =
+        source.lines().filter_map(|l| l.trim().strip_prefix("slug: \"")).map(|l| l.trim_end_matches("\",")).collect();
+    assert_eq!(slugs.len(), 12);
+    let schema: Value = body
+        .split("<script type=\"application/ld+json\">")
+        .skip(1)
+        .map(|part| serde_json::from_str::<Value>(part.split("</script>").next().unwrap()).unwrap())
+        .find(|s| s["@id"] == "http://test.local/categories/websites#rust-website-examples")
+        .unwrap();
+    assert_eq!(schema["dateModified"], "2026-12-24");
+    let conditional = Request::get("/categories/websites")
+        .header(header::IF_NONE_MATCH, &headers[header::ETAG])
+        .body(Body::empty())
+        .unwrap();
+    assert_eq!(send(&app, conditional).await.0, StatusCode::NOT_MODIFIED);
+    for filtered in ["/categories/websites?sort=name", "/categories/websites?q=redlib", "/?category=websites", "/"] {
+        let (_, _, body) = send(&app, get(filtered)).await;
+        assert!(!body.contains("id=\"rust-website-examples\""), "{filtered}");
+        assert!(!body.contains("Websites built in Rust: real examples"), "{filtered}");
+    }
+    for slug in ["whatbpm", "sword-coast-map"] {
+        let mut project = sample_project(slug);
+        project["category"] = json!("websites");
+        project["published"] = json!(false);
+        assert_eq!(send(&app, admin_json("POST", "/api/admin/projects", project)).await.0, StatusCode::OK);
+    }
+    let (_, _, body) = send(&app, get("/categories/websites")).await;
+    assert!(!body.contains("href=\"/projects/whatbpm\""), "unpublishing purges the examples");
+    assert!(!body.contains("id=\"rust-website-examples\""), "two websites are not enough");
+}
+
 // The Frameworks chooser is canonical-only, links only published listings and stays cached.
 #[tokio::test]
 async fn frameworks_category_chooser_is_scoped_cached_and_dated() {

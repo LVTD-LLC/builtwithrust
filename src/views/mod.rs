@@ -42,6 +42,7 @@ pub mod terminal_guide;
 pub mod typst_context;
 pub mod uv_guide;
 pub mod vaultwarden_guide;
+pub mod websites_guide;
 pub mod winit_context;
 pub mod zed_context;
 
