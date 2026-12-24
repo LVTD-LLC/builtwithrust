@@ -2,6 +2,7 @@
 
 ## 2026-12-24
 
+- Turn /llms.txt into instructions for AI agents: how to search the directory by URL with every filter and its accepted values, what a project page contains, how to answer "is X written in Rust?", how featured placements affect order, how to query jobs and which feeds to follow. It no longer lists categories and guides as links.
 - Link to /llms.txt from the footer of every page, next to Privacy and Terms.
 
 ## 2026-12-23

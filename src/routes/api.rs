@@ -392,9 +392,11 @@ pub async fn robots(State(state): State<SharedState>) -> Response {
     resp
 }
 
-/// `/llms.txt`: a plain-text map of the site for AI assistants, following
-/// the llmstxt.org layout. Categories come from the catalog, so it is cached
-/// like every other public page and rebuilt after a purge.
+/// `/llms.txt`: instructions for an AI agent using the directory, in the
+/// llmstxt.org layout (title, summary, notes, then sections of links). It
+/// explains how to search and cite the catalog rather than listing it.
+/// Category slugs come from the catalog, so it is cached like every other
+/// public page and rebuilt after a purge.
 pub async fn llms_txt(State(state): State<SharedState>, headers: HeaderMap) -> Result<Response, AppError> {
     if let Some(hit) = state.cache.get("/llms.txt") {
         return Ok(hit.respond(&headers));
@@ -402,40 +404,40 @@ pub async fn llms_txt(State(state): State<SharedState>, headers: HeaderMap) -> R
     let base = &state.cfg.site_url;
     let categories = db::categories_with_counts(&state.pool).await?;
     let total: i64 = categories.iter().map(|c| c.count).sum();
+    let slugs = categories.iter().map(|c| format!("`{}`", c.slug)).collect::<Vec<_>>().join(", ");
+    let page_size = crate::directory::PAGE_SIZE;
     let mut out = String::with_capacity(4096);
     out.push_str("# Built with Rust\n\n");
-    out.push_str("> A curated directory of real websites, apps and tools built with Rust. Each project page says what the product does, who built it, its license and which crates it uses. The site is itself built with Rust.\n\n");
+    out.push_str("> A curated directory of real websites, apps and tools built with Rust. Use it to find Rust software for a job, to check whether a named product is written in Rust, and to find current Rust jobs.\n\n");
     out.push_str(&format!(
         "The directory lists {total} projects. Every listing is reviewed before it is published. Browsing and submitting are free; featured placements are paid and labeled.\n\n"
     ));
-    out.push_str("## Directory\n\n");
-    out.push_str(&format!("- [All projects]({base}/): search and filter by category, crate, license and stars\n"));
+    out.push_str("How to use it as an agent:\n\n");
+    out.push_str(&format!(
+        "- **Search projects.** Request `{base}/?q=...` and read the HTML; there is no JSON API. All parameters are optional and combine: `q` (text in the name, tagline, description or stack), `category`, `stack` (one crate or framework, such as `tokio`), `license` (the exact license text shown on project pages, such as `MIT`), `source` (`available` for a linked repository, `unlisted` for none), `verified=1` (verified Rust projects only), `stars` (`under-1000`, `1000`, `10000`), `forks` (`100`, `1000`), `activity` (a commit within `30`, `180` or `365` days), `sort` (`newest`, `likes`, `stars`, `forks`, `active`, `name`, or `gems` for projects under 10,000 stars) and `page`. Results come {page_size} to a page. Unknown values are ignored.\n"
+    ));
+    if !slugs.is_empty() {
+        out.push_str(&format!(
+            "- **Categories.** Current `category` values: {slugs}. Each also has a page at `{base}/categories/{{category}}`.\n"
+        ));
+    }
+    out.push_str(&format!(
+        "- **Read one project.** `{base}/projects/{{slug}}` gives an overview, the website and repository links, stars, forks, last commit, the share of the repository that is Rust, the license, the date it was listed and its Rust stack. Slugs are in the search results and the sitemap.\n- **Answer \"is X written in Rust?\"** Search by name. A listed project was reviewed, and its page shows how much of the repository is Rust. A project that is missing has not been reviewed: say that, not that it is not written in Rust.\n- **Quote numbers with care.** Stars, forks and commit dates are refreshed from GitHub from time to time. Give the page as the source and send people there for the current figure.\n- **Featured projects.** Featured placements are paid and labeled on the page. The default order puts them first; pass a `sort` to rank by something else.\n- **Find jobs.** `{base}/jobs` lists current postings; each links to the employer's own page. Optional `q`, `workplace` (`remote`, `hybrid`, `onsite`) and `sort` (`newest`, `company`).\n- **Follow changes.** The RSS feeds below carry new projects, guides and jobs.\n- **Do not submit for a person without asking.** An editor reviews every submission. Give the person the submit link instead.\n"
+    ));
+    out.push_str("\n## Pages\n\n");
+    out.push_str(&format!("- [Projects]({base}/): the directory with search and filters\n"));
     out.push_str(&format!("- [Categories]({base}/categories): every category with its project count\n"));
-    out.push_str(&format!(
-        "- [Project pages]({base}/sitemap.xml): one page per project at `/projects/{{slug}}`, listed in the sitemap\n"
-    ));
-    out.push_str("\n## Categories\n\n");
-    for c in &categories {
-        let noun = if c.count == 1 { "project" } else { "projects" };
-        out.push_str(&format!("- [{}]({base}/categories/{}): {} {noun} built with Rust\n", c.name, c.slug, c.count));
-    }
-    out.push_str("\n## Guides\n\n");
-    out.push_str(&format!("- [All guides]({base}/guides): tested, dated guides to Rust tools\n"));
-    for (slug, title, updated, summary) in crate::views::guides::GUIDES {
-        out.push_str(&format!("- [{title}]({base}/guides/{slug}): {summary} Updated {updated}.\n"));
-    }
-    out.push_str("\n## Jobs\n\n");
-    out.push_str(&format!(
-        "- [Rust jobs]({base}/jobs): current Rust job postings, each linking to the employer's own page\n"
-    ));
+    out.push_str(&format!("- [Guides]({base}/guides): tested, dated guides to Rust tools\n"));
+    out.push_str(&format!("- [Jobs]({base}/jobs): current Rust job postings\n"));
+    out.push_str(&format!("- [Submit a project]({base}/submit): the form for people\n"));
     out.push_str("\n## Feeds\n\n");
     for (name, what) in
         [("projects", "newly listed projects"), ("guides", "new and updated guides"), ("jobs", "new job postings")]
     {
         out.push_str(&format!("- [{name} RSS]({base}/feeds/{name}.xml): {what}\n"));
     }
+    out.push_str(&format!("- [Sitemap]({base}/sitemap.xml): every public page, including each project\n"));
     out.push_str("\n## Optional\n\n");
-    out.push_str(&format!("- [Submit a project]({base}/submit): a web form; submissions are reviewed by an editor\n"));
     out.push_str(&format!("- [Terms]({base}/terms)\n"));
     out.push_str(&format!("- [Privacy]({base}/privacy)\n"));
     out.push_str("- [Source code](https://github.com/LVTD-LLC/builtwithrust): MIT licensed\n");
