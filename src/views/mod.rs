@@ -36,6 +36,7 @@ pub mod rustpad_context;
 pub mod rustup_context;
 pub mod self_hosted_guide;
 pub mod shadowsocks_context;
+pub mod spotify_context;
 pub mod starship_context;
 pub mod tauri_context;
 pub mod terminal_guide;
