@@ -89,17 +89,18 @@ pub fn show(
                         @if p.slug == "spotify-player" {
                             h2 { "Where will the music play?" }
                             p {
-                                "To hear music on the computer running the terminal, use a build with an audio backend. In v0.25.2, the default Cargo build includes Rodio and registers spotify-player as a Spotify Connect device."
+                                "To hear music on the computer running the terminal, use a build with an audio backend. In v0.26.0, the default Cargo build includes Rodio and registers spotify-player as a Spotify Connect device."
                             }
                             p {
-                                "If music should come from another device, open Spotify on that device. In the terminal, press " kbd { "D" } " to list devices, then select it with " kbd { "Enter" } ". This is the playback path for the project's v0.25.2 Docker image: it can control another player, but it is built without local streaming."
+                                "If music should come from another device, open Spotify on that device. In the terminal, press " kbd { "D" } " to list devices, then select it with " kbd { "Enter" } ". This is the playback path for the project's v0.26.0 Docker image: it can control another player, but it is built without local streaming."
                             }
                             p {
-                                a href="https://github.com/aome510/spotify-player/blob/v0.25.2/README.md#streaming" { "Audio backend options" }
+                                a href="https://github.com/aome510/spotify-player/blob/v0.26.0/README.md#streaming" { "Audio backend options" }
                                 " · "
-                                a href="https://github.com/aome510/spotify-player/blob/v0.25.2/Dockerfile" { "Docker build settings" }
+                                a href="https://github.com/aome510/spotify-player/blob/v0.26.0/Dockerfile" { "Docker build settings" }
                             }
                         }
+                        (super::spotify_context::sibling_note(&p.slug))
                         @if p.slug == "figma" {
                             p {
                                 "Read Figma Engineering on the "
@@ -220,6 +221,9 @@ pub fn show(
             }
             @if p.slug == "starship" {
                 (super::starship_context::context())
+            }
+            @if p.slug == "spotify-player" {
+                (super::spotify_context::context())
             }
             @if p.slug == "fd" {
                 section class="task-guide prose" aria-labelledby="fd-content-search" {

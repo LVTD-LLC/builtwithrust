@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-25
+
+- Answer "is Spotify written in Rust?" on the spotify_player listing: what Spotify has published about its own apps, which Spotify clients are written in Rust and where you control each one (terminal, desktop window, or the Spotify app on your phone), and why spotify_player can hit "429 Too Many Requests" on its shared Client ID. The playback notes now match v0.26.0. New title and description; the ncspot, Psst, Spotifyd and Sonora listings link to the comparison.
+
 ## 2026-12-24
 
 - Answer "which part of these websites is Rust?" on the Websites category: a section below the project list sorts the 12 listed sites by how they use Rust (server-rendered pages, a Rust server behind a JavaScript interface, pages built ahead of time, WebAssembly in the browser), with what each one is built with and its current Rust share, checked against source code on December 24, 2026. It replaces the two short examples there and points to the web framework comparison. New title and description for the Websites category's first page.

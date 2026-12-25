@@ -301,8 +301,8 @@ pub async fn sitemap(State(state): State<SharedState>, headers: HeaderMap) -> Re
         // These listings gained editorial links or metadata; preserve newer catalog edits.
         let updated = if slug == "octasine" {
             updated.max("2026-11-23T00:00:00Z".to_string())
-        } else if slug == "spotify-player" {
-            updated.max("2026-11-22T00:00:00Z".to_string())
+        } else if matches!(slug.as_str(), "spotify-player" | "ncspot" | "psst" | "spotifyd" | "sonora") {
+            updated.max("2026-12-25T00:00:00Z".to_string())
         } else if slug == "bottom" {
             updated.max("2026-11-19T00:00:00Z".to_string())
         } else if matches!(slug.as_str(), "niri" | "rustdesk") {

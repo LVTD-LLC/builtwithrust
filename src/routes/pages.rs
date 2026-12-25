@@ -401,6 +401,11 @@ pub async fn project(
                 "Is Discord written in Rust? Phoenix & where Discord uses Rust",
                 "Partly. Discord Phoenix, a Rust rewrite of the apps, reached Nitro early access on Dec 10, 2026. Where Discord already ran Rust since 2019, with sources.".to_string(),
             )
+        } else if p.slug == "spotify-player" {
+            (
+                "Spotify in Rust: spotify_player & other Rust clients",
+                "Spotify hasn't announced a Rust app, but independent clients are written in Rust. Compare spotify_player, ncspot, Spotifast, Psst, Sonora and Spotifyd.".to_string(),
+            )
         } else if p.slug == "starship" {
             (
                 "Starship vs Oh My Zsh: use both, setup & prompt speed",

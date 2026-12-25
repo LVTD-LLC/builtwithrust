@@ -1869,6 +1869,44 @@ async fn dust_listing_has_tested_install_sizes_and_exclude_sections_and_is_scope
 }
 
 #[tokio::test]
+async fn spotify_player_listing_compares_rust_clients_and_siblings_link_to_it() {
+    let (_state, app, _dir) = app().await;
+    for slug in ["spotify-player", "ncspot", "psst", "spotifyd", "sonora", "unrelated"] {
+        let (status, _, _) = send(&app, admin_json("POST", "/api/admin/projects", sample_project(slug))).await;
+        assert_eq!(status, StatusCode::OK);
+    }
+    let (status, headers, body) = send(&app, get("/projects/spotify-player")).await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(body.contains("<title>Spotify in Rust: spotify_player &amp; other Rust clients"));
+    for id in ["spotify-rust", "spotify-rust-clients", "spotify-client-id"] {
+        assert!(body.contains(&format!("id=\"{id}\"")), "missing section {id}");
+    }
+    for slug in ["ncspot", "psst", "spotifyd", "sonora"] {
+        assert!(body.contains(&format!("href=\"/projects/{slug}\" data-ph-capture-attribute-bwr-action")));
+    }
+    assert!(body.contains("datetime=\"2026-12-25\""));
+    assert!(!body.contains("v0.25.2"));
+    assert!(!body.contains("Still choosing?"));
+    assert_eq!(body.matches("<h1").count(), 1);
+    let conditional = Request::get("/projects/spotify-player")
+        .header(header::IF_NONE_MATCH, &headers[header::ETAG])
+        .body(Body::empty())
+        .unwrap();
+    assert_eq!(send(&app, conditional).await.0, StatusCode::NOT_MODIFIED);
+    let (_, _, sitemap) = send(&app, get("/sitemap.xml")).await;
+    for slug in ["ncspot", "psst", "spotifyd", "sonora"] {
+        let (_, _, body) = send(&app, get(&format!("/projects/{slug}"))).await;
+        assert!(body.contains("href=\"/projects/spotify-player#spotify-rust-clients\""), "{slug} has no link");
+        assert!(!body.contains("id=\"spotify-rust-clients\""));
+        let modified =
+            sitemap.split(&format!("/projects/{slug}</loc><lastmod>")).nth(1).unwrap().split('<').next().unwrap();
+        assert!(modified >= "2026-12-25T00:00:00Z");
+    }
+    let (_, _, body) = send(&app, get("/projects/unrelated")).await;
+    assert!(!body.contains("spotify-rust-clients"));
+}
+
+#[tokio::test]
 async fn discord_listing_explains_phoenix_and_dated_rust_use_and_is_scoped_cached_and_dated() {
     let (_state, app, _dir) = app().await;
     let mut discord = sample_project("discord");
