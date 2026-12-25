@@ -3,6 +3,7 @@
 ## 2026-12-25
 
 - Answer "is Spotify written in Rust?" on the spotify_player listing: what Spotify has published about its own apps, which Spotify clients are written in Rust and where you control each one (terminal, desktop window, or the Spotify app on your phone), and why spotify_player can hit "429 Too Many Requests" on its shared Client ID. The playback notes now match v0.26.0. New title and description; the ncspot, Psst, Spotifyd and Sonora listings link to the comparison.
+- Make links visible in the guide sections of project listings. In 19 listings (Discord, Tauri, Zed, rustup, Jujutsu and others) they looked like plain text; they now have the accent colour and underline used elsewhere. Links straight to a heading in these sections no longer land under the sticky header.
 
 ## 2026-12-24
 
