@@ -218,9 +218,25 @@ async fn category_discovery_has_headings_unique_metadata_and_crawlable_links() {
         let (status, _, body) = send(&app, get(path)).await;
         assert_eq!(status, StatusCode::OK);
         assert_eq!(body.matches("<h1>").count(), 1);
-        assert!(body.contains("<h1>Developer Tools built with Rust</h1>"));
-        assert!(body.contains("content=\"Explore Developer Tools built with Rust."));
+        assert!(body.contains("<h1>Developer tools written in Rust</h1>"));
+        assert!(body.contains("content=\"Developer tools written in Rust. Compare projects"));
         assert!(body.contains("rel=\"canonical\" href=\"http://test.local/categories/developer-tools\""));
+    }
+    // A mapped category uses its search wording; Games and new categories keep the default.
+    for (slug, name, heading) in [
+        ("communication", "Communication", "Chat and email apps written in Rust"),
+        ("games", "Games", "Games built with Rust"),
+        ("robots", "Robots", "Robots built with Rust"),
+    ] {
+        let mut project = sample_project(&format!("{slug}-project"));
+        project["category"] = json!(slug);
+        project["category_name"] = json!(name);
+        assert_eq!(send(&app, admin_json("POST", "/api/admin/projects", project)).await.0, StatusCode::OK);
+        let (_, _, body) = send(&app, get(&format!("/categories/{slug}"))).await;
+        assert!(body.contains(&format!("<h1>{heading}</h1>")), "{slug}");
+        if slug != "games" {
+            assert!(body.contains(&format!("<title>{heading} — Built with Rust</title>")), "{slug}");
+        }
     }
     for _ in 0..2 {
         let (_, _, home) = send(&app, get("/")).await;

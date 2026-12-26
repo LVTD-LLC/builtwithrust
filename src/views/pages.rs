@@ -25,10 +25,32 @@ pub struct HomeData<'a> {
     pub active_category: Option<&'a CategoryCount>,
 }
 
+/// Category names are short navigation labels. Headings, titles and descriptions
+/// name the software instead, in the words people search for.
+pub fn category_heading(slug: &str, name: &str) -> String {
+    match slug {
+        "communication" => "Chat and email apps written in Rust",
+        "data-and-ai" => "Data and AI tools written in Rust",
+        "databases-search" => "Databases and search engines written in Rust",
+        "design" => "Design and image tools written in Rust",
+        "developer-tools" => "Developer tools written in Rust",
+        "frameworks" => "Rust web, desktop and game frameworks",
+        "infrastructure" => "Networking and server tools written in Rust",
+        "music-and-audio" => "Music players and audio tools written in Rust",
+        "productivity" => "Productivity apps written in Rust",
+        "runtimes" => "JavaScript, Wasm and async runtimes written in Rust",
+        "security" => "Security tools and password managers written in Rust",
+        "video" => "Video editors and tools written in Rust",
+        // Games and Websites already read the way people search, as should new categories.
+        _ => return format!("{name} built with Rust"),
+    }
+    .to_string()
+}
+
 pub fn home(d: HomeData<'_>) -> Markup {
     let heading = match (d.query, d.active_category) {
         (Some(q), _) => format!("Results for “{q}”"),
-        (None, Some(c)) => format!("{} built with Rust", c.name),
+        (None, Some(c)) => category_heading(&c.slug, &c.name),
         (None, None) => "Everything built with Rust".to_string(),
     };
     let count = d.projects.len();
@@ -433,7 +455,7 @@ fn network_workflow_links(site_url: &str, projects: &[Project]) -> Markup {
     let schema = serde_json::json!({
         "@context": "https://schema.org",
         "@type": "CollectionPage",
-        "name": "Infrastructure built with Rust",
+        "name": category_heading("infrastructure", "Infrastructure"),
         "url": format!("{site_url}/categories/infrastructure"),
         "hasPart": {
             "@type": "WebPageElement",
@@ -480,7 +502,7 @@ fn database_workflow_links(site_url: &str) -> Markup {
     let schema = serde_json::json!({
         "@context": "https://schema.org",
         "@type": "CollectionPage",
-        "name": "Databases & Search built with Rust",
+        "name": category_heading("databases-search", "Databases & Search"),
         "url": format!("{site_url}/categories/databases-search"),
         "hasPart": {
             "@type": "WebPageElement",
@@ -526,7 +548,7 @@ fn data_workflow_links(site_url: &str) -> Markup {
     let schema = serde_json::json!({
         "@context": "https://schema.org",
         "@type": "CollectionPage",
-        "name": "Data & AI built with Rust",
+        "name": category_heading("data-and-ai", "Data & AI"),
         "url": format!("{site_url}/categories/data-and-ai"),
         "hasPart": {
             "@type": "WebPageElement",
