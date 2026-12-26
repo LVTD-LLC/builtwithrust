@@ -256,6 +256,11 @@ p { margin: 0; }
 .fish-context li + li { margin-top: 14px; }
 .project-profile .task-guide p a, .project-profile .task-guide li a, .project-profile .task-guide td a, .language-share a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
 .project-profile .task-guide :is(h2, h3)[id] { scroll-margin-top: 90px; }
+.project-profile .task-guide dd a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+.zola-errors { margin: 20px 0; }
+.zola-errors dt { margin-top: 22px; font-weight: 600; overflow-wrap: anywhere; }
+.zola-errors dd { margin: 6px 0 0; }
+.zola-context h2:not(:first-child) { margin-top: 36px; }
 .task-table-wrap { overflow-x: auto; margin: 20px 0; }
 .task-table { width: 100%; border-collapse: collapse; text-align: left; }
 .task-table caption { text-align: left; margin-bottom: 12px; }
@@ -295,8 +300,8 @@ p { margin: 0; }
 @media (max-width: 600px) { .python-table-hint { display: block; } }
 
 /* The HTTP exercise uses local files and static server-rendered examples. */
-.python-guide pre, .regreet-context pre, .shadowsocks-context pre, .tauri-context pre, .zed-context pre, .winit-context pre, .rustup-context pre, .neothesia-context pre, .typst-context pre, .pingora-context pre, .dust-context pre, .jujutsu-context pre, .starship-context pre { max-width: 100%; overflow-x: auto; padding: 18px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); font-size: 13px; line-height: 1.7; }
-.python-guide pre code, .regreet-context pre code, .shadowsocks-context pre code, .tauri-context pre code, .zed-context pre code, .winit-context pre code, .rustup-context pre code, .neothesia-context pre code, .typst-context pre code, .pingora-context pre code, .dust-context pre code, .jujutsu-context pre code, .starship-context pre code { white-space: pre; }
+.python-guide pre, .regreet-context pre, .shadowsocks-context pre, .tauri-context pre, .zed-context pre, .winit-context pre, .rustup-context pre, .neothesia-context pre, .typst-context pre, .pingora-context pre, .dust-context pre, .jujutsu-context pre, .starship-context pre, .zola-context pre { max-width: 100%; overflow-x: auto; padding: 18px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); font-size: 13px; line-height: 1.7; }
+.python-guide pre code, .regreet-context pre code, .shadowsocks-context pre code, .tauri-context pre code, .zed-context pre code, .winit-context pre code, .rustup-context pre code, .neothesia-context pre code, .typst-context pre code, .pingora-context pre code, .dust-context pre code, .jujutsu-context pre code, .starship-context pre code, .zola-context pre code { white-space: pre; }
 .hurl-outline, .hurl-downloads { padding-left: 24px; }
 .hurl-guide li a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
 .hurl-flow { margin: 28px 0; }

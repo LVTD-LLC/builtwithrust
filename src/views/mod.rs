@@ -46,6 +46,7 @@ pub mod vaultwarden_guide;
 pub mod websites_guide;
 pub mod winit_context;
 pub mod zed_context;
+pub mod zola_context;
 
 use crate::AppState;
 use crate::db::Project;

@@ -225,6 +225,9 @@ pub fn show(
             @if p.slug == "spotify-player" {
                 (super::spotify_context::context())
             }
+            @if p.slug == "zola" {
+                (super::zola_context::context())
+            }
             @if p.slug == "fd" {
                 section class="task-guide prose" aria-labelledby="fd-content-search" {
                     h2 id="fd-content-search" { "Searching for text rather than a filename?" }

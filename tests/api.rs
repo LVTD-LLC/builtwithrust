@@ -1923,6 +1923,36 @@ async fn spotify_player_listing_compares_rust_clients_and_siblings_link_to_it() 
 }
 
 #[tokio::test]
+async fn zola_listing_has_starter_blog_error_fixes_and_theme_results_and_is_scoped() {
+    let (_state, app, _dir) = app().await;
+    for slug in ["zola", "unrelated"] {
+        let (status, _, _) = send(&app, admin_json("POST", "/api/admin/projects", sample_project(slug))).await;
+        assert_eq!(status, StatusCode::OK);
+    }
+    let (status, headers, body) = send(&app, get("/projects/zola")).await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(body.contains("<title>Zola: Rust static site generator"));
+    for id in ["zola-start", "zola-errors", "zola-themes"] {
+        assert!(body.contains(&format!("id=\"{id}\"")), "missing section {id}");
+    }
+    // Template code must reach the reader literally, escaped and complete.
+    assert!(body.contains("{% set blog = get_section(path=&quot;blog/_index.md&quot;) %}"));
+    assert!(body.contains("{{ &lt;youtube id=&quot;dQw4w9WgXcQ&quot; /&gt; }}"));
+    assert!(body.contains("datetime=\"2026-12-26\""));
+    assert_eq!(body.matches("<h1").count(), 1);
+    let conditional = Request::get("/projects/zola")
+        .header(header::IF_NONE_MATCH, &headers[header::ETAG])
+        .body(Body::empty())
+        .unwrap();
+    assert_eq!(send(&app, conditional).await.0, StatusCode::NOT_MODIFIED);
+    let (_, _, sitemap) = send(&app, get("/sitemap.xml")).await;
+    let modified = sitemap.split("/projects/zola</loc><lastmod>").nth(1).unwrap().split('<').next().unwrap();
+    assert!(modified >= "2026-12-26T00:00:00Z");
+    let (_, _, body) = send(&app, get("/projects/unrelated")).await;
+    assert!(!body.contains("zola-start"));
+}
+
+#[tokio::test]
 async fn discord_listing_explains_phoenix_and_dated_rust_use_and_is_scoped_cached_and_dated() {
     let (_state, app, _dir) = app().await;
     let mut discord = sample_project("discord");
