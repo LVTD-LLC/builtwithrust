@@ -98,7 +98,7 @@ pub fn body(site_url: &str) -> Markup {
     let schema = serde_json::json!({
         "@context": "https://schema.org",
         "@type": "CollectionPage",
-        "name": "Developer Tools built with Rust",
+        "name": super::pages::category_heading("developer-tools", "Developer Tools"),
         "url": format!("{site_url}/categories/developer-tools"),
         "hasPart": {
             "@type": "WebPageElement",

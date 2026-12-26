@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-26
+
+- Rewrite the headings of 12 category pages to name the software people search for: "Communication built with Rust" is now "Chat and email apps written in Rust". Games and Websites keep theirs. The same wording replaces the bare category name in page titles, descriptions and structured data; Games, Frameworks and Websites keep their own titles and descriptions. Navigation labels and URLs are unchanged.
+
 ## 2026-12-25
 
 - Answer "is Spotify written in Rust?" on the spotify_player listing: what Spotify has published about its own apps, which Spotify clients are written in Rust and where you control each one (terminal, desktop window, or the Spotify app on your phone), and why spotify_player can hit "429 Too Many Requests" on its shared Client ID. The playback notes now match v0.26.0. New title and description; the ncspot, Psst, Spotifyd and Sonora listings link to the comparison.

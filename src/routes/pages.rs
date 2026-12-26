@@ -87,6 +87,7 @@ async fn directory_page(
         browse,
         facets: &facets,
     });
+    let heading = active.map(|c| v::category_heading(&c.slug, &c.name));
     let title = if show_games_guide {
         "Games made with Rust"
     } else if show_frameworks_guide {
@@ -94,7 +95,7 @@ async fn directory_page(
     } else if show_websites_guide {
         "Websites built in Rust: real examples"
     } else {
-        active.map_or("Explore projects", |c| c.name.as_str())
+        heading.as_deref().unwrap_or("Explore projects")
     };
     let description = if show_games_guide {
         GAMES_DESCRIPTION.to_string()
@@ -103,9 +104,9 @@ async fn directory_page(
     } else if show_websites_guide {
         WEBSITES_DESCRIPTION.to_string()
     } else {
-        active.map_or_else(
+        heading.as_deref().map_or_else(
         || "Discover websites, apps and tools built with Rust.".to_string(),
-        |c| format!("Explore {} built with Rust. Compare projects, GitHub stars, licenses and crates, then visit their websites or source repositories.", c.name),
+        |h| format!("{h}. Compare projects, GitHub stars, licenses and crates, then visit their websites or source repositories."),
         )
     };
     // Paginated catalog pages are distinct documents, not duplicates of page one.
