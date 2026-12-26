@@ -4,6 +4,8 @@
 
 - Rewrite the headings of 12 category pages to name the software people search for: "Communication built with Rust" is now "Chat and email apps written in Rust". Games and Websites keep theirs. The same wording replaces the bare category name in page titles, descriptions and structured data; Games, Frameworks and Websites keep their own titles and descriptions. Navigation labels and URLs are unchanged.
 
+- Add a tested guide to the Zola listing: a four-file starter blog on Zola 0.23.6, what to change when an older tutorial stops the build (removed highlighting and feed settings, shortcodes, macros, loops, and `{{ }}` inside code blocks), and which themes still work. We built the demo of every theme in Zola's repository that has a config file: 63 of 151 worked. New title and description.
+
 ## 2026-12-25
 
 - Answer "is Spotify written in Rust?" on the spotify_player listing: what Spotify has published about its own apps, which Spotify clients are written in Rust and where you control each one (terminal, desktop window, or the Spotify app on your phone), and why spotify_player can hit "429 Too Many Requests" on its shared Client ID. The playback notes now match v0.26.0. New title and description; the ncspot, Psst, Spotifyd and Sonora listings link to the comparison.

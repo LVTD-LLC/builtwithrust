@@ -407,6 +407,11 @@ pub async fn project(
                 "Spotify in Rust: spotify_player & other Rust clients",
                 "Spotify hasn't announced a Rust app, but independent clients are written in Rust. Compare spotify_player, ncspot, Spotifast, Psst, Sonora and Spotifyd.".to_string(),
             )
+        } else if p.slug == "zola" {
+            (
+                "Zola: Rust static site generator, starter blog & 0.23 fixes",
+                "Zola builds websites from Markdown with one Rust binary. A tested starter blog, fixes for errors from pre-0.23 tutorials, and which themes still work.".to_string(),
+            )
         } else if p.slug == "starship" {
             (
                 "Starship vs Oh My Zsh: use both, setup & prompt speed",

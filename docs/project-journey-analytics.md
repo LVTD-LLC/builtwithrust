@@ -12,6 +12,7 @@ No separate event, listener, redirect or request-time network call is added.
   `jujutsu_git` or `starship_vs_omz` for links inside a listing's own guide section.
   `project_language_share` is the repository link in the "Is X written in Rust?" answer.
   `spotify_rust_clients` is the comparison of Rust Spotify clients on the spotify_player listing, and the links to it.
+  `zola_start` covers the install, release and theme gallery links in the Zola listing's guide.
   `popular_apps` is the homepage's "Popular apps written in Rust" list.
   Category guide blocks use their own fixed surface too, such as `design_handoffs`,
   `music_tasks`, `games_rust_share` (the Games category's "which of these are written in Rust" list) or
