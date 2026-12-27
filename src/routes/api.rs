@@ -303,6 +303,8 @@ pub async fn sitemap(State(state): State<SharedState>, headers: HeaderMap) -> Re
             updated.max("2026-11-23T00:00:00Z".to_string())
         } else if matches!(slug.as_str(), "spotify-player" | "ncspot" | "psst" | "spotifyd" | "sonora") {
             updated.max("2026-12-25T00:00:00Z".to_string())
+        } else if slug == "rustscan" {
+            updated.max("2026-12-27T00:00:00Z".to_string())
         } else if slug == "zola" {
             updated.max("2026-12-26T00:00:00Z".to_string())
         } else if slug == "bottom" {

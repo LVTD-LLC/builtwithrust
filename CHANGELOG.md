@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-27
+
+- Add a tested guide to the RustScan listing: starter commands that work on both 2.4.1 (still packaged by Kali) and today's 4.0.1, commands that need a newer version, why Nmap can say "Host seems down" after RustScan has found an open port, and scan times for both versions next to Nmap 7.95. New title and description.
+
 ## 2026-12-26
 
 - Rewrite the headings of 12 category pages to name the software people search for: "Communication built with Rust" is now "Chat and email apps written in Rust". Games and Websites keep theirs. The same wording replaces the bare category name in page titles, descriptions and structured data; Games, Frameworks and Websites keep their own titles and descriptions. Navigation labels and URLs are unchanged.

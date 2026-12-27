@@ -33,6 +33,7 @@ pub mod regreet_context;
 pub mod ripgrep_guide;
 pub mod rustic_guide;
 pub mod rustpad_context;
+pub mod rustscan_context;
 pub mod rustup_context;
 pub mod self_hosted_guide;
 pub mod shadowsocks_context;

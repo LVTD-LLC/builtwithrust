@@ -407,6 +407,11 @@ pub async fn project(
                 "Spotify in Rust: spotify_player & other Rust clients",
                 "Spotify hasn't announced a Rust app, but independent clients are written in Rust. Compare spotify_player, ncspot, Spotifast, Psst, Sonora and Spotifyd.".to_string(),
             )
+        } else if p.slug == "rustscan" {
+            (
+                "RustScan: commands, Nmap options & speed vs Nmap",
+                "RustScan is a port scanner written in Rust that passes open ports to Nmap. Commands tested on 2.4.1 and 4.0.1, the \"Host seems down\" fix and scan times.".to_string(),
+            )
         } else if p.slug == "zola" {
             (
                 "Zola: Rust static site generator, starter blog & 0.23 fixes",

@@ -1923,6 +1923,34 @@ async fn spotify_player_listing_compares_rust_clients_and_siblings_link_to_it() 
 }
 
 #[tokio::test]
+async fn rustscan_listing_has_tested_commands_versions_and_timings_and_is_scoped() {
+    let (_state, app, _dir) = app().await;
+    for slug in ["rustscan", "unrelated"] {
+        let (status, _, _) = send(&app, admin_json("POST", "/api/admin/projects", sample_project(slug))).await;
+        assert_eq!(status, StatusCode::OK);
+    }
+    let (status, headers, body) = send(&app, get("/projects/rustscan")).await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(body.contains("<title>RustScan: commands, Nmap options &amp; speed vs Nmap"));
+    for id in ["rustscan-commands", "rustscan-versions", "rustscan-host-down", "rustscan-vs-nmap"] {
+        assert!(body.contains(&format!("id=\"{id}\"")), "missing section {id}");
+    }
+    assert!(body.contains("rustscan -a 192.168.1.10 -- -Pn -sV -sC"));
+    assert!(body.contains("datetime=\"2026-12-27\""));
+    assert_eq!(body.matches("<h1").count(), 1);
+    let conditional = Request::get("/projects/rustscan")
+        .header(header::IF_NONE_MATCH, &headers[header::ETAG])
+        .body(Body::empty())
+        .unwrap();
+    assert_eq!(send(&app, conditional).await.0, StatusCode::NOT_MODIFIED);
+    let (_, _, sitemap) = send(&app, get("/sitemap.xml")).await;
+    let modified = sitemap.split("/projects/rustscan</loc><lastmod>").nth(1).unwrap().split('<').next().unwrap();
+    assert!(modified >= "2026-12-27T00:00:00Z");
+    let (_, _, body) = send(&app, get("/projects/unrelated")).await;
+    assert!(!body.contains("rustscan-commands"));
+}
+
+#[tokio::test]
 async fn zola_listing_has_starter_blog_error_fixes_and_theme_results_and_is_scoped() {
     let (_state, app, _dir) = app().await;
     for slug in ["zola", "unrelated"] {
