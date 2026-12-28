@@ -152,6 +152,19 @@ pub async fn polars_csv_guide(State(state): State<SharedState>, headers: HeaderM
     .await
 }
 
+pub async fn windows_guide(State(state): State<SharedState>, headers: HeaderMap) -> Result<Response, AppError> {
+    cached_html(&state, &headers, "/guides/rust-apps-for-windows".into(), || async {
+        Ok(page(
+            &state,
+            crate::views::windows_guide::TITLE,
+            crate::views::windows_guide::DESCRIPTION,
+            "/guides/rust-apps-for-windows",
+            crate::views::windows_guide::body(&state.cfg.site_url),
+        ))
+    })
+    .await
+}
+
 pub async fn self_hosted_guide(State(state): State<SharedState>, headers: HeaderMap) -> Result<Response, AppError> {
     cached_html(&state, &headers, "/guides/self-hosted-rust-apps".into(), || async {
         Ok(page(

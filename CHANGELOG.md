@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-28
+
+- Add a guide to Rust apps for Windows: 30 desktop apps by job, with who signed each installer, its winget ID and whether there is an ARM64 version, all checked against the release files on December 28, 2026. It also covers the "Windows protected your PC" warning, winget packages that lag behind, and why RustDesk is no longer in winget. Linked from the guides list, the homepage's popular apps section and the 30 listings.
+- Tables on phones no longer break words in the middle: columns keep their longest word whole and the table scrolls sideways when it needs more room. Commands in the RustScan table stay on one line.
+
 ## 2026-12-27
 
 - Add a tested guide to the RustScan listing: starter commands that work on both 2.4.1 (still packaged by Kali) and today's 4.0.1, commands that need a newer version, why Nmap can say "Host seems down" after RustScan has found an open port, and scan times for both versions next to Nmap 7.95. New title and description.

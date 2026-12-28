@@ -1170,6 +1170,12 @@ async fn standalone_guides_are_discoverable_canonical_and_cached_without_filter_
     }
     for (path, headline, published, projects) in [
         (
+            "/guides/rust-apps-for-windows",
+            builtwithrust::views::windows_guide::TITLE,
+            "2026-12-28",
+            vec!["zed", "lapce"],
+        ),
+        (
             "/guides/self-hosted-rust-apps",
             builtwithrust::views::self_hosted_guide::TITLE,
             "2026-12-22",
@@ -1281,12 +1287,17 @@ async fn standalone_guides_are_discoverable_canonical_and_cached_without_filter_
         );
         assert!(homepage.contains("href=\"/guides\""));
     }
+    // The Windows guide's title and copy state counts; keep them in step with its tables.
+    let windows = send(&app, get("/guides/rust-apps-for-windows")).await.2;
+    assert_eq!(windows.matches("data-ph-capture-attribute-bwr-surface=\"windows_guide\"").count(), 30 + 4);
+    assert!(windows.contains("14 are signed by a named publisher, 22 can be installed with winget, and 15 also have"));
+    assert_eq!(windows.matches("Not in winget</span>").count(), 8);
     // The editorial list must be a real, independently cached route, not a catalog filter.
     let (status, headers, body) = send(&app, get("/guides")).await;
     assert_eq!(status, StatusCode::OK);
     assert!(body.contains("rel=\"canonical\" href=\"http://test.local/guides\""));
     assert!(body.contains("\"@type\":\"CollectionPage\""));
-    assert!(body.contains("\"dateModified\":\"2026-12-22\""));
+    assert!(body.contains("\"dateModified\":\"2026-12-28\""));
     assert_eq!(body.matches("<h1>").count(), 1);
     assert!(state.cache.get("/guides").is_some());
     let conditional =

@@ -271,7 +271,8 @@ p { margin: 0; }
 .task-table a, .guide-jump a, .task-guide > a, #bottom-process-filter a, #process-filter-discovery a { text-decoration: underline; text-underline-offset: 3px; }
 .guide-note { max-width: 80ch; color: var(--fg-muted); margin-bottom: 16px; }
 @media (max-width: 600px) {
-  .task-table th, .task-table td { padding: 10px 6px; font-size: 14px; overflow-wrap: anywhere; }
+  /* break-word (not anywhere) lets columns stay as wide as their longest word; the wrapper scrolls instead. */
+  .task-table th, .task-table td { padding: 10px 6px; font-size: 14px; overflow-wrap: break-word; }
   .task-table th:first-child { width: 25%; }
   .task-table td:nth-child(2) { width: 18%; }
 }
@@ -289,6 +290,7 @@ p { margin: 0; }
 .python-guide li + li { margin-top: 12px; }
 .python-guide p a, .python-guide td a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
 .python-guide .task-table { min-width: 640px; }
+.windows-guide .task-table td:last-child, .rustscan-context .task-table code { white-space: nowrap; }
 .python-guide .task-table th:first-child { width: auto; }
 .python-guide .task-table caption { text-align: left; padding: 0 0 12px; font-weight: 600; }
 .python-layers { max-width: 420px; margin-left: auto; margin-right: auto; }

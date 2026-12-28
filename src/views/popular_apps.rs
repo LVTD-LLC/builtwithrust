@@ -158,6 +158,9 @@ pub fn section(projects: &[Project]) -> Markup {
                     }
                 }
             }
+            p {
+                "On Windows? " a href="/guides/rust-apps-for-windows" { "See which of 30 Rust apps have signed installers, winget packages and ARM64 versions" } "."
+            }
             @if !partly.is_empty() {
                 p { "Rust does part of the work in some other popular apps, but it is less than half of the repository: " (sentence_list(&partly)) "." }
             }

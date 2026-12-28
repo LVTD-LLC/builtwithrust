@@ -487,6 +487,7 @@ async fn homepage_lists_popular_rust_apps_by_measured_share() {
     assert!(section.contains("Windows, macOS, Linux · 98.5% Rust · 12.0k stars"));
     assert!(section.contains("62.8% Rust") && section.contains("70.1% Rust"));
     assert!(section.contains("data-ph-capture-attribute-bwr-surface=\"popular_apps\""));
+    assert!(section.contains("href=\"/guides/rust-apps-for-windows\""));
     let (listed, elsewhere) = section.split_once("less than half of the repository").unwrap();
     assert!(!listed.contains("/projects/anki") && elsewhere.contains("anki</a> (34%)."));
     assert!(elsewhere.contains("/projects/discord") && !section.contains("/projects/figma"));
