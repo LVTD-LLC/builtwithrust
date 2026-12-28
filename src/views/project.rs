@@ -340,6 +340,14 @@ fn reading(p: &Project) -> Markup {
             "Compare memory use and setup requirements.",
         ));
     }
+    if super::windows_guide::lists(&p.slug) {
+        guides.push((
+            "windows-guide-title",
+            "rust-apps-for-windows",
+            "Rust apps for Windows",
+            "Signed installers, winget IDs and ARM64 downloads for 30 apps.",
+        ));
+    }
     match p.slug.as_str() {
         "uv" => guides.push((
             "uv-guide-title",
