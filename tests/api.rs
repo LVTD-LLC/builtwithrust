@@ -1942,6 +1942,42 @@ async fn spotify_player_listing_compares_rust_clients_and_siblings_link_to_it() 
 }
 
 #[tokio::test]
+async fn lrclib_listing_has_tested_lookup_and_player_notes_and_is_scoped() {
+    let (_state, app, _dir) = app().await;
+    for slug in ["lrclib", "sonora", "kopuz", "musicat", "unrelated"] {
+        let (status, _, _) = send(&app, admin_json("POST", "/api/admin/projects", sample_project(slug))).await;
+        assert_eq!(status, StatusCode::OK);
+    }
+    let (status, headers, body) = send(&app, get("/projects/lrclib")).await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(body.contains("<title>LRCLIB: free synced lyrics, API &amp; self-hosting"));
+    for id in ["lrclib-find", "lrclib-api", "lrclib-404", "lrclib-self-host"] {
+        assert!(body.contains(&format!("id=\"{id}\"")), "missing section {id}");
+    }
+    assert!(body.contains("-d duration=295"));
+    assert!(body.contains("datetime=\"2026-12-29\""));
+    assert_eq!(body.matches("<h1").count(), 1);
+    let conditional = Request::get("/projects/lrclib")
+        .header(header::IF_NONE_MATCH, &headers[header::ETAG])
+        .body(Body::empty())
+        .unwrap();
+    assert_eq!(send(&app, conditional).await.0, StatusCode::NOT_MODIFIED);
+    let (_, _, sitemap) = send(&app, get("/sitemap.xml")).await;
+    for slug in ["lrclib", "sonora", "kopuz", "musicat"] {
+        let modified =
+            sitemap.split(&format!("/projects/{slug}</loc><lastmod>")).nth(1).unwrap().split('<').next().unwrap();
+        assert!(modified >= "2026-12-29T00:00:00Z");
+    }
+    for slug in ["sonora", "kopuz", "musicat"] {
+        let (_, _, body) = send(&app, get(&format!("/projects/{slug}"))).await;
+        assert!(body.contains("bwr-surface=\"lrclib_player_note\""));
+        assert!(!body.contains("lrclib-api"));
+    }
+    let (_, _, body) = send(&app, get("/projects/unrelated")).await;
+    assert!(!body.contains("lrclib-context") && !body.contains("lrclib_player_note"));
+}
+
+#[tokio::test]
 async fn rustscan_listing_has_tested_commands_versions_and_timings_and_is_scoped() {
     let (_state, app, _dir) = app().await;
     for slug in ["rustscan", "unrelated"] {
