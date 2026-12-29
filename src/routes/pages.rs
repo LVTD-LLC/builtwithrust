@@ -152,6 +152,19 @@ pub async fn polars_csv_guide(State(state): State<SharedState>, headers: HeaderM
     .await
 }
 
+pub async fn rewrites_guide(State(state): State<SharedState>, headers: HeaderMap) -> Result<Response, AppError> {
+    cached_html(&state, &headers, "/guides/apps-rewritten-in-rust".into(), || async {
+        Ok(page(
+            &state,
+            crate::views::rewrites_guide::TITLE,
+            crate::views::rewrites_guide::DESCRIPTION,
+            "/guides/apps-rewritten-in-rust",
+            crate::views::rewrites_guide::body(&state.cfg.site_url),
+        ))
+    })
+    .await
+}
+
 pub async fn windows_guide(State(state): State<SharedState>, headers: HeaderMap) -> Result<Response, AppError> {
     cached_html(&state, &headers, "/guides/rust-apps-for-windows".into(), || async {
         Ok(page(

@@ -340,6 +340,14 @@ fn reading(p: &Project) -> Markup {
             "Compare memory use and setup requirements.",
         ));
     }
+    if super::rewrites_guide::lists(&p.slug) {
+        guides.push((
+            "rewrites-guide-title",
+            "apps-rewritten-in-rust",
+            "Apps rewritten in Rust",
+            "What 42 apps and tools were written in before, and what changed.",
+        ));
+    }
     if super::windows_guide::lists(&p.slug) {
         guides.push((
             "windows-guide-title",

@@ -3,6 +3,12 @@ use maud::{Markup, PreEscaped, html};
 
 pub const GUIDES: &[(&str, &str, &str, &str)] = &[
     (
+        "apps-rewritten-in-rust",
+        super::rewrites_guide::TITLE,
+        "2026-12-29",
+        "See what each app was written in, whether its Rust version is out, and what to check before you upgrade.",
+    ),
+    (
         "rust-apps-for-windows",
         super::windows_guide::TITLE,
         "2026-12-28",
@@ -103,7 +109,7 @@ pub fn body(site_url: &str) -> Markup {
     let guides = GUIDES;
     let schema = serde_json::json!({
         "@context": "https://schema.org", "@type": "CollectionPage",
-        "url": format!("{site_url}/guides"), "name": "Rust tool guides", "dateModified": "2026-12-28",
+        "url": format!("{site_url}/guides"), "name": "Rust tool guides", "dateModified": "2026-12-29",
         "mainEntity": {"@type": "ItemList", "itemListElement": guides.iter().enumerate().map(|(i,(slug,title,_,_))| serde_json::json!({
             "@type": "ListItem", "position": i+1, "name": title, "url": format!("{site_url}/guides/{slug}")
         })).collect::<Vec<_>>()}
