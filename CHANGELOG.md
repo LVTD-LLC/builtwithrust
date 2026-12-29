@@ -2,6 +2,7 @@
 
 ## 2026-12-29
 
+- Add a tested guide to the LRCLIB listing: three ways to get lyrics, an API request that saves an `.lrc` file, what sending the song length and album name does to the result (20 songs looked up three ways), fixes for "Failed to find specified track", and what self-hosting takes. New title and description. The Sonora, Kopuz and Musicat listings now say they can get lyrics from LRCLIB.
 - Add a guide to apps rewritten in Rust: ten well-known ones, including Discord, the Xbox app for PC and Bun, with whether the Rust version is out, plus 32 open-source projects from this directory with their old language and first Rust version, found by reading early code in 387 repositories. It also covers what to check before upgrading, before and after measurements for asciinema, Viddy and TexLab, and an app that left Rust. Linked from the guides list, the homepage's popular apps section and the listings it names.
 - Links inside bullet lists in guides now have the same colour and underline as other links. They looked like plain text.
 

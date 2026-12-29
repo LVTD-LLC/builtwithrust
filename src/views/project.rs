@@ -101,6 +101,7 @@ pub fn show(
                             }
                         }
                         (super::spotify_context::sibling_note(&p.slug))
+                        (super::lrclib_context::player_note(&p.slug))
                         @if p.slug == "figma" {
                             p {
                                 "Read Figma Engineering on the "
@@ -227,6 +228,9 @@ pub fn show(
             }
             @if p.slug == "zola" {
                 (super::zola_context::context())
+            }
+            @if p.slug == "lrclib" {
+                (super::lrclib_context::context())
             }
             @if p.slug == "rustscan" {
                 (super::rustscan_context::context())

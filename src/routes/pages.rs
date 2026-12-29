@@ -433,6 +433,11 @@ pub async fn project(
                 "Spotify in Rust: spotify_player & other Rust clients",
                 "Spotify hasn't announced a Rust app, but independent clients are written in Rust. Compare spotify_player, ncspot, Spotifast, Psst, Sonora and Spotifyd.".to_string(),
             )
+        } else if p.slug == "lrclib" {
+            (
+                "LRCLIB: free synced lyrics, API & self-hosting",
+                "LRCLIB is a free, open lyrics database with no API key. Tested: which request finds the right version of a song, fixes for 404 errors, and self-hosting.".to_string(),
+            )
         } else if p.slug == "rustscan" {
             (
                 "RustScan: commands, Nmap options & speed vs Nmap",
