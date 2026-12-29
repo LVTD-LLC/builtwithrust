@@ -41,6 +41,7 @@ pub fn router(state: SharedState) -> Router {
         .route("/projects/{slug}", get(pages::project))
         .route("/projects/{slug}/card.png", get(social_card::get))
         .route("/guides", get(pages::guides))
+        .route("/guides/apps-rewritten-in-rust", get(pages::rewrites_guide))
         .route("/guides/rust-apps-for-windows", get(pages::windows_guide))
         .route("/guides/self-hosted-rust-apps", get(pages::self_hosted_guide))
         .route("/guides/vaultwarden-backup-restore", get(pages::vaultwarden_guide))

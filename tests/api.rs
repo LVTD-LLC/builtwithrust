@@ -1169,6 +1169,7 @@ async fn standalone_guides_are_discoverable_canonical_and_cached_without_filter_
         assert_eq!(status, StatusCode::OK);
     }
     for (path, headline, published, projects) in [
+        ("/guides/apps-rewritten-in-rust", builtwithrust::views::rewrites_guide::TITLE, "2026-12-29", vec!["lapce"]),
         (
             "/guides/rust-apps-for-windows",
             builtwithrust::views::windows_guide::TITLE,
@@ -1292,12 +1293,19 @@ async fn standalone_guides_are_discoverable_canonical_and_cached_without_filter_
     assert_eq!(windows.matches("data-ph-capture-attribute-bwr-surface=\"windows_guide\"").count(), 30 + 4);
     assert!(windows.contains("14 are signed by a named publisher, 22 can be installed with winget, and 15 also have"));
     assert_eq!(windows.matches("Not in winget</span>").count(), 8);
+    // The rewrites guide's title promises 42 projects; keep its tables and counts in step.
+    let rewrites = send(&app, get("/guides/apps-rewritten-in-rust")).await.2;
+    assert_eq!(rewrites.matches("<th scope=\"row\">").count(), 10 + 22 + 4);
+    assert!(
+        rewrites.contains("At least 26 of them began in another language")
+            && rewrites.contains("Python (9) or Go (8).")
+    );
     // The editorial list must be a real, independently cached route, not a catalog filter.
     let (status, headers, body) = send(&app, get("/guides")).await;
     assert_eq!(status, StatusCode::OK);
     assert!(body.contains("rel=\"canonical\" href=\"http://test.local/guides\""));
     assert!(body.contains("\"@type\":\"CollectionPage\""));
-    assert!(body.contains("\"dateModified\":\"2026-12-28\""));
+    assert!(body.contains("\"dateModified\":\"2026-12-29\""));
     assert_eq!(body.matches("<h1>").count(), 1);
     assert!(state.cache.get("/guides").is_some());
     let conditional =

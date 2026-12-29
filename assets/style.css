@@ -288,7 +288,7 @@ p { margin: 0; }
 .python-guide h3 { font-size: 18px; margin-top: 26px; }
 .python-guide p, .python-guide li { line-height: 1.75; }
 .python-guide li + li { margin-top: 12px; }
-.python-guide p a, .python-guide td a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+.python-guide p a, .python-guide li a, .python-guide td a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
 .python-guide .task-table { min-width: 640px; }
 .windows-guide .task-table td:last-child, .rustscan-context .task-table code { white-space: nowrap; }
 .python-guide .task-table th:first-child { width: auto; }
