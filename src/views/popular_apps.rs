@@ -160,7 +160,8 @@ pub fn section(projects: &[Project]) -> Markup {
             }
             p {
                 "On Windows? " a href="/guides/rust-apps-for-windows" { "See which of 30 Rust apps have signed installers, winget packages and ARM64 versions" } ". "
-                "Some apps started in another language: see " a href="/guides/apps-rewritten-in-rust" { "which ones were rewritten in Rust" } "."
+                "Some apps started in another language: see " a href="/guides/apps-rewritten-in-rust" { "which ones were rewritten in Rust" } ". "
+                a href=(super::spanish_guide::PATH) hreflang="es" lang="es" { "Aplicaciones hechas en Rust, en español" } "."
             }
             @if !partly.is_empty() {
                 p { "Rust does part of the work in some other popular apps, but it is less than half of the repository: " (sentence_list(&partly)) "." }

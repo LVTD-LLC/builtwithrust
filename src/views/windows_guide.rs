@@ -163,7 +163,8 @@ pub fn body(site_url: &str) -> Markup {
             }
             p {
                 "Each name opens our page for that app, with its current Rust share, stars and links to the official site and source code. "
-                "Looking for something to play? See " a href="/categories/games" { "games written in Rust" } "."
+                "Looking for something to play? See " a href="/categories/games" { "games written in Rust" } ". "
+                a href=(super::spanish_guide::PATH) hreflang="es" lang="es" { "¿Buscas aplicaciones en español?" }
             }
             p class="python-table-hint small muted" { "Scroll the tables sideways to see every column." }
 

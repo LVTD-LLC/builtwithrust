@@ -142,7 +142,10 @@ pub fn body(site_url: &str) -> Markup {
             }
             aside class="guides-directory" {
                 div { h2 { "Looking for a specific tool?" } p class="muted" { "Explore the directory by category, stack or the job you need to do." } }
-                a class="btn" href="/categories" { "Browse categories →" }
+                div class="guides-directory-links" {
+                    a class="btn" href="/categories" { "Browse categories →" }
+                    a class="btn" href=(super::spanish_guide::PATH) hreflang="es" lang="es" { "Aplicaciones en español →" }
+                }
             }
             script type="application/ld+json" { (PreEscaped(schema.to_string())) }
         }

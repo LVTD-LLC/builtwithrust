@@ -1293,6 +1293,27 @@ async fn standalone_guides_are_discoverable_canonical_and_cached_without_filter_
     assert_eq!(windows.matches("data-ph-capture-attribute-bwr-surface=\"windows_guide\"").count(), 30 + 4);
     assert!(windows.contains("14 are signed by a named publisher, 22 can be installed with winget, and 15 also have"));
     assert_eq!(windows.matches("Not in winget</span>").count(), 8);
+    // The Spanish page declares its language, and its counts match its lists.
+    let path = "/es/aplicaciones-hechas-en-rust";
+    let (status, _, spanish) = send(&app, get(path)).await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(spanish.contains("<html lang=\"es\">"));
+    assert!(spanish.contains("<header class=\"site-header\" lang=\"en\">"));
+    assert!(spanish.contains("<footer class=\"site-footer\" lang=\"en\">"));
+    assert!(spanish.contains(&format!("rel=\"canonical\" href=\"http://test.local{path}\"")));
+    assert!(
+        spanish.contains("Estas 38 aplicaciones")
+            && spanish.contains("en 34 la interfaz")
+            && spanish.contains("en 4 verás")
+    );
+    assert_eq!(spanish.matches("<th scope=\"row\">").count(), 20);
+    assert!(state.cache.get(path).is_some());
+    for inbound in ["/guides", "/guides/rust-apps-for-windows"] {
+        let body = send(&app, get(inbound)).await.2;
+        assert!(body.contains(&format!("href=\"{path}\"")), "{inbound}");
+        assert!(body.contains("<html lang=\"en\">") && body.contains("<header class=\"site-header\">"));
+    }
+    assert!(send(&app, get("/sitemap.xml")).await.2.contains(&format!("<loc>http://test.local{path}</loc>")));
     // The rewrites guide's title promises 42 projects; keep its tables and counts in step.
     let rewrites = send(&app, get("/guides/apps-rewritten-in-rust")).await.2;
     assert_eq!(rewrites.matches("<th scope=\"row\">").count(), 10 + 22 + 4);
