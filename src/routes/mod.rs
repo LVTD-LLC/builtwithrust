@@ -43,6 +43,7 @@ pub fn router(state: SharedState) -> Router {
         .route("/guides", get(pages::guides))
         .route("/guides/apps-rewritten-in-rust", get(pages::rewrites_guide))
         .route("/guides/rust-apps-for-windows", get(pages::windows_guide))
+        .route(crate::views::spanish_guide::PATH, get(pages::spanish_guide))
         .route("/guides/self-hosted-rust-apps", get(pages::self_hosted_guide))
         .route("/guides/vaultwarden-backup-restore", get(pages::vaultwarden_guide))
         .route("/guides/fclones-duplicate-cleanup", get(pages::fclones_guide))

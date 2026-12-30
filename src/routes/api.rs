@@ -268,6 +268,10 @@ pub async fn sitemap(State(state): State<SharedState>, headers: HeaderMap) -> Re
     xml.push_str(&format!("<url><loc>{base}/guides</loc><lastmod>2026-12-29</lastmod></url>"));
     xml.push_str(&format!("<url><loc>{base}/guides/apps-rewritten-in-rust</loc><lastmod>2026-12-29</lastmod></url>"));
     xml.push_str(&format!("<url><loc>{base}/guides/rust-apps-for-windows</loc><lastmod>2026-12-28</lastmod></url>"));
+    xml.push_str(&format!(
+        "<url><loc>{base}{}</loc><lastmod>2026-12-30</lastmod></url>",
+        crate::views::spanish_guide::PATH
+    ));
     xml.push_str(&format!("<url><loc>{base}/guides/self-hosted-rust-apps</loc><lastmod>2026-12-22</lastmod></url>"));
     xml.push_str(&format!(
         "<url><loc>{base}/guides/vaultwarden-backup-restore</loc><lastmod>2026-12-15</lastmod></url>"

@@ -292,6 +292,11 @@ p { margin: 0; }
 .python-guide .task-table { min-width: 640px; }
 .windows-guide .task-table td:last-child, .rustscan-context .task-table code { white-space: nowrap; }
 .python-guide .task-table th:first-child { width: auto; }
+.windows-guide .task-table td:nth-child(2) { width: 27%; }
+.spanish-guide .task-table td:nth-child(2) { width: 34%; }
+.spanish-linux-apps { columns: 2; column-gap: 32px; }
+.spanish-linux-apps li { break-inside: avoid; }
+@media (max-width: 600px) { .spanish-linux-apps { columns: 1; } }
 .python-guide .task-table caption { text-align: left; padding: 0 0 12px; font-weight: 600; }
 .python-layers { max-width: 420px; margin-left: auto; margin-right: auto; }
 .python-layers svg { display: block; height: auto; }
@@ -352,6 +357,7 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px soli
 .guides-directory { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 28px; margin-top: 40px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-soft); }
 .guides-directory h2 { font-size: 18px; margin-bottom: 8px; }
 .guides-directory .btn { flex-shrink: 0; }
+.guides-directory-links { display: flex; flex-wrap: wrap; gap: 12px; flex-shrink: 0; }
 @media (max-width: 900px) {
   .nav { display: flex; }
   .nav-feature, .search-mini { display: none; }

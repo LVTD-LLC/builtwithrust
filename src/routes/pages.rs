@@ -178,6 +178,14 @@ pub async fn windows_guide(State(state): State<SharedState>, headers: HeaderMap)
     .await
 }
 
+pub async fn spanish_guide(State(state): State<SharedState>, headers: HeaderMap) -> Result<Response, AppError> {
+    use crate::views::spanish_guide::{DESCRIPTION, PATH, TITLE, body};
+    cached_html(&state, &headers, PATH.into(), || async {
+        Ok(page(&state, TITLE, DESCRIPTION, PATH, body(&state.cfg.site_url)))
+    })
+    .await
+}
+
 pub async fn self_hosted_guide(State(state): State<SharedState>, headers: HeaderMap) -> Result<Response, AppError> {
     cached_html(&state, &headers, "/guides/self-hosted-rust-apps".into(), || async {
         Ok(page(

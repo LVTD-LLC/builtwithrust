@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-30
+
+- Add a page in Spanish, `/es/aplicaciones-hechas-en-rust`: 38 apps written mostly in Rust that have a Spanish interface, by job, with the share of each app's text that is translated in its newest release, where it runs and which six start in English. We counted the translation files on December 30, 2026. It also names well-known apps with no Spanish yet and says how much of Discord and Spotify is Rust. Linked from the homepage's popular apps section, the guides list and the Windows guide.
+- Pages under `/es/` declare Spanish as their language, with the shared header and footer marked as English.
+- Give the "What it does" column in the Windows guide's tables more room.
+
 ## 2026-12-29
 
 - Add a tested guide to the LRCLIB listing: three ways to get lyrics, an API request that saves an `.lrc` file, what sending the song length and album name does to the result (20 songs looked up three ways), fixes for "Failed to find specified track", and what self-hosting takes. New title and description. The Sonora, Kopuz and Musicat listings now say they can get lyrics from LRCLIB.
