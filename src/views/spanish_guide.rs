@@ -4,7 +4,7 @@ use maud::{Markup, PreEscaped, html};
 
 pub const PATH: &str = "/es/aplicaciones-hechas-en-rust";
 pub const TITLE: &str = "Aplicaciones hechas en Rust que puedes usar en español";
-pub const DESCRIPTION: &str = "Editores, reproductores, juegos y utilidades escritos en Rust para Windows, macOS, Linux y Android, con cuánto está traducido al español y cómo cambiar el idioma.";
+pub const DESCRIPTION: &str = "Editores, reproductores, juegos y utilidades escritos en Rust para Windows, macOS, Linux y Android: qué parte está en español y cómo cambiar el idioma.";
 const CHECKED: &str = "2026-12-30";
 const CHECKED_LABEL: &str = "30 de diciembre de 2026";
 
@@ -48,7 +48,7 @@ const CREATIVE: &[App] = &[
         Partly(40),
         "Windows, macOS, Linux, FreeBSD, navegador",
     ),
-    app("filmcraft", "FilmCraft", "Editor de vídeo", Nearly(93), "Windows, macOS, Linux, FreeBSD"),
+    app("filmcraft", "FilmCraft", "Editor de vídeo", Nearly(93), "Windows, macOS, Linux, FreeBSD, navegador"),
     app(
         "concat",
         "Concat",
@@ -56,11 +56,17 @@ const CREATIVE: &[App] = &[
         Full,
         "Windows, macOS, Linux, Android",
     ),
-    app("solidcraft", "SolidCraft", "Diseño 3D (CAD)", Full, "Windows, macOS, Linux, navegador"),
+    app("solidcraft", "SolidCraft", "Diseño 3D (CAD)", Full, "Windows, macOS, Linux, FreeBSD, navegador"),
     app("cap", "Cap", "Graba la pantalla y comparte el vídeo con un enlace", Partly(78), ALL_THREE),
     app("gyroflow", "Gyroflow", "Estabilizador de vídeo", Full, "Windows, macOS, Linux, Android, iOS"),
     app("rnote", "Rnote", "Notas a mano y bocetos", Nearly(95), ALL_THREE),
-    app("rustgis", "RustGIS", "Mapas y análisis de datos geográficos", Full, "Windows, macOS, Linux, Android"),
+    app(
+        "rustgis",
+        "RustGIS",
+        "Mapas y análisis de datos geográficos",
+        Full,
+        "Windows, macOS, Linux, Android, iOS, navegador",
+    ),
 ];
 
 const EVERYDAY: &[App] = &[
@@ -68,7 +74,7 @@ const EVERYDAY: &[App] = &[
     app("krokiet", "Krokiet", "Busca archivos duplicados e imágenes parecidas", Full, ALL_THREE),
     app("ludusavi", "Ludusavi", "Copias de seguridad de partidas guardadas", Nearly(93), ALL_THREE),
     app("sonora", "Sonora", "Reproductor de música en streaming y de archivos locales", Nearly(96), ALL_THREE),
-    app("koharu", "Koharu", "Traduce manga y coloca el texto en las viñetas", Full, ALL_THREE),
+    app("koharu", "Koharu", "Traduce manga y coloca el texto en los globos", Full, ALL_THREE),
     app("sniffnet", "Sniffnet", "Muestra el tráfico de red de tu equipo", Nearly(96), ALL_THREE),
     app("cartero", "Cartero", "Cliente HTTP para probar API", Full, ALL_THREE),
     app("jan", "Jan", "Chat con modelos de IA en tu propio equipo", Partly(62), ALL_THREE),
@@ -83,7 +89,13 @@ const GAMES: &[App] = &[
         Full,
         "Windows, macOS, Linux, extensión de navegador",
     ),
-    app("openfoot-manager", "Openfoot Manager", "Dirige un club de fútbol sin conexión", Nearly(97), ALL_THREE),
+    app(
+        "openfoot-manager",
+        "Openfoot Manager",
+        "Dirige un club de fútbol; se juega sin conexión",
+        Nearly(97),
+        ALL_THREE,
+    ),
     app("veloren", "Veloren", "Juego de rol multijugador en un mundo de vóxeles", Partly(57), ALL_THREE),
 ];
 
@@ -101,7 +113,7 @@ const GNOME: &[App] = &[
     app("fractal", "Fractal", "mensajería con Matrix", Full, ""),
     app("resources", "Resources", "monitor del sistema", Full, ""),
     app("pika-backup", "Pika Backup", "copias de seguridad", Full, ""),
-    app("impression", "Impression", "graba imágenes de disco en un USB", Nearly(98), ""),
+    app("impression", "Impression", "graba imágenes de disco en un USB", Full, ""),
     app("authenticator", "Authenticator", "códigos de verificación en dos pasos", Full, ""),
     app("decoder", "Decoder", "lee y crea códigos QR", Full, ""),
     app("obfuscate", "Obfuscate", "tapa datos privados en una imagen", Full, ""),
@@ -190,13 +202,13 @@ pub fn body(site_url: &str) -> Markup {
                 (table(title, apps))
             }
             p class="small muted" {
-                "“Completo” significa que al menos el 99 % de los textos tiene traducción. "
+                "«Completo» significa que al menos el 99 % de los textos tiene traducción. "
                 "En PhotoCraft, los menús están en español en un 85 %, pero solo un tercio de los demás textos está traducido."
             }
 
             h2 id="linux" { "Aplicaciones para Linux con GNOME" }
             p {
-                "Estas se instalan desde Flathub y también funcionan en otros escritorios. Las " (GNOME.len()) " tienen el español completo, salvo Impression (98 %) y Mousai (96 %)."
+                "Estas se instalan desde Flathub y también funcionan en otros escritorios. Las " (GNOME.len()) " tienen el español completo, salvo Mousai (96 %)."
             }
             ul class="spanish-linux-apps" {
                 @for a in GNOME { li { (link(a.slug, a.name)) ": " (a.job) } }
@@ -217,8 +229,8 @@ pub fn body(site_url: &str) -> Markup {
                 (link("halloy", "Halloy")) ", " (link("espanso", "Espanso")) " ni " (link("yaak", "Yaak")) ". Solo están en inglés."
             }
             p {
-                (link("mailcraft", "MailCraft")) ", un programa de correo y calendario, ofrece el español como prueba en " strong { "File › Options" }
-                ". Sus autores avisan de que ningún hablante nativo ha revisado la traducción."
+                (link("mailcraft", "MailCraft")) ", un programa de correo y calendario, ofrece el español como versión preliminar; puedes cambiar el idioma en " strong { "File › Options" }
+                ". Sus autores avisan de que casi toda la traducción es un borrador que ningún hablante nativo ha revisado."
             }
 
             h2 id="parte-en-rust" { "Con una parte en Rust" }
@@ -242,7 +254,7 @@ pub fn body(site_url: &str) -> Markup {
 
             h2 id="metodo" { "Cómo lo comprobamos" }
             p {
-                "El " (CHECKED_LABEL) " buscamos archivos en español en los repositorios de GitHub y GitLab de las aplicaciones de este directorio. En cada una comparamos la versión publicada más reciente con su lista de textos en inglés. "
+                "El " (CHECKED_LABEL) " buscamos archivos en español en los repositorios de GitHub y GitLab de las aplicaciones de este directorio. En cada una comparamos la versión publicada más reciente con su lista de textos en inglés o, en PhotoCraft y FilmCraft, con los textos de su código. "
                 "Si una frase de tres o más palabras era igual en los dos idiomas, la contamos como no traducida."
             }
             p {
