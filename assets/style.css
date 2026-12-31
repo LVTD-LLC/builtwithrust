@@ -284,7 +284,7 @@ p { margin: 0; }
 .python-guide .guide-lead { font-size: 19px; line-height: 1.65; }
 .python-guide section { margin-top: 38px; scroll-margin-top: 90px; }
 .python-guide section > * + * { margin-top: 18px; }
-.python-guide h2 { font-size: 25px; }
+.python-guide h2 { font-size: 25px; scroll-margin-top: 90px; }
 .python-guide h3 { font-size: 18px; margin-top: 26px; }
 .python-guide p, .python-guide li { line-height: 1.75; }
 .python-guide li + li { margin-top: 12px; }

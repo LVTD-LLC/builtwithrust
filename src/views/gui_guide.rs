@@ -84,7 +84,7 @@ const RESULTS: &[Result] = &[
         mem_5000: "124",
         start_20: "155",
         start_5000: "179",
-        crates: "349",
+        crates: "347",
     },
     Result {
         id: "gpui",
@@ -154,7 +154,7 @@ pub fn body(site_url: &str, shot: impl Fn(&str) -> String) -> Markup {
                ul {
                    li { strong { "Tauri" } " if you already write HTML, CSS and JavaScript, or need Windows, macOS, Linux, iOS and Android from one project." }
                    li { strong { "Dioxus" } " if you like building interfaces with HTML and CSS but want to write the logic in Rust instead of JavaScript." }
-                   li { strong { "egui" } " for internal tools, editors and anything that redraws often. Ours took the least code." }
+                   li { strong { "egui" } " for internal tools, editors and anything that redraws often. Ours was one of the shortest to write." }
                    li { strong { "Slint" } " if you want a separate design language, a stable 1.x API, or the same interface on embedded devices. Check its license first." }
                    li { strong { "Iced" } " if you like the Elm style of state and messages, and your users don’t rely on a screen reader." }
                    li { strong { "GPUI" } " for a demanding app such as a code editor, if you can live with breaking changes before 1.0." }
@@ -162,13 +162,13 @@ pub fn body(site_url: &str, shot: impl Fn(&str) -> String) -> Markup {
 
                h2 id="the-app" { "The app we built" }
                p {
-                   "It is a task list: a text field, an Add button, a counter and a scrolling list of checkboxes, in an 800 × 600 window. We kept each framework’s default look and used its own widgets. "
+                   "It is a task list: a text field, an Add button, a counter and a scrolling list of checkboxes, in an 800 × 600 window. We used each framework’s own widgets and default look, with a few lines of CSS for the layout in Tauri and Dioxus. "
                    "GPUI has few ready-made controls, so we added " a href="https://github.com/longbridge/gpui-kit" { "GPUI Kit" } " 1.2.0, a separate project."
                }
                div class="gui-shots" {
                    @for r in RESULTS {
                        figure {
-                           img src=(shot(r.id)) alt={ "The task list app built with " (r.name) } width="465" height="334" loading="lazy" decoding="async";
+                           img src=(shot(r.id)) alt={ "The task list app built with " (r.name) } width="465" height="332" loading="lazy" decoding="async";
                            figcaption class="small muted" { (r.name) }
                        }
                    }
@@ -180,7 +180,7 @@ pub fn body(site_url: &str, shot: impl Fn(&str) -> String) -> Markup {
                div class="task-table-wrap" tabindex="0" role="region" aria-label="Results for each framework, scroll horizontally" {
                    table class="task-table" {
                        thead { tr {
-                           th scope="col" { "Framework" } th scope="col" { "Program size" } th scope="col" { "Tuned for size" }
+                           th scope="col" { "Framework" } th scope="col" { "Program size, stripped" } th scope="col" { "Tuned for size" }
                            th scope="col" { "Memory, 20 tasks" } th scope="col" { "Time to show 20 tasks" } th scope="col" { "Crates compiled" }
                        } }
                        tbody { @for r in RESULTS {
@@ -192,10 +192,10 @@ pub fn body(site_url: &str, shot: impl Fn(&str) -> String) -> Markup {
                    }
                }
                p {
-                   "Tauri and Dioxus are small because they borrow the browser engine that comes with the operating system. That engine is also why they used the most memory. "
-                   "On Linux, users need WebKitGTK installed; your .deb or .rpm package can ask for it. The other four draw their own window contents, so they carry that code in the program."
+                   "Tauri and Dioxus are small because they use a browser engine that is already on the computer instead of including one. Running it is probably also why they used the most memory. "
+                   "On Linux that engine is WebKitGTK, a separate package that your app has to list as a requirement. The other four draw their own window contents, so they carry that code in the program."
     }
-               p { "The “tuned for size” column uses these settings in " code { "Cargo.toml" } ". They cut the six programs by 39% to 50%:" }
+               p { "“Stripped” means a normal release build with its debug symbols removed. A plain " code { "cargo build --release" } " file is larger: 11.4 MB for Tauri and 29.3 MB for egui, for example. The “tuned for size” column uses these settings in " code { "Cargo.toml" } ". They made the six programs another 39% to 50% smaller:" }
                pre { code { (PROFILE) } }
 
                h2 id="long-lists" { "What happens with 5,000 rows" }
@@ -220,8 +220,8 @@ pub fn body(site_url: &str, shot: impl Fn(&str) -> String) -> Markup {
                    "Screen readers depend on what an app tells the operating system about its controls. We asked each app for that description on Linux, with five tasks in the list:"
                }
                ul {
-                   li { strong { "Tauri, Dioxus, egui and Slint" } " described the text field, the button, the counter and all five checkboxes with their names." }
-                   li { strong { "GPUI" } " described the text field, the button and the checkboxes. Our counter was missing, because we had added it as plain text." }
+                   li { strong { "Tauri, Dioxus, egui and Slint" } " described the text field, the button, the counter and all five checkboxes. In Tauri and Dioxus the counter was a section without a name, and we didn’t check whether its text could be read." }
+                   li { strong { "GPUI" } " described the text field, the button and the checkboxes. Our counter was missing, because we had added it as plain text. GPUI has a separate " code { "text!" } " macro for text that screen readers should see." }
                    li { strong { "Iced" } " described nothing. Screen-reader support has been " a href="https://github.com/iced-rs/iced/issues/552" { "an open request since 2020" } "." }
                }
                p {
@@ -237,7 +237,7 @@ pub fn body(site_url: &str, shot: impl Fn(&str) -> String) -> Markup {
                            tr { th scope="row" { "Dioxus" } td { "Web, iOS, Android" } td { "MIT or Apache 2.0" } td { "0.8 is in alpha. A renderer without the webview is experimental." } }
                            tr { th scope="row" { "egui" } td { "Web, Android" } td { "MIT or Apache 2.0" } td { a href="https://github.com/emilk/egui#state" { "Expect breaking changes" } " in new releases." } }
                            tr { th scope="row" { "Iced" } td { "Web" } td { "MIT" } td { "It " a href="https://github.com/iced-rs/iced" { "calls itself experimental" } ". The latest release is from December 2025." } }
-                           tr { th scope="row" { "Slint" } td { "Web, iOS, Android, embedded" } td { "GPLv3, royalty-free or paid" } td { "Closed-source apps are free only if they " a href="https://github.com/slint-ui/slint/blob/master/LICENSE.md" { "say they use Slint" } ". Closed-source embedded devices need the paid license." } }
+                           tr { th scope="row" { "Slint" } td { "iOS, Android, embedded; web with limits" } td { "GPLv3, royalty-free or paid" } td { "Closed-source apps are free only if they " a href="https://github.com/slint-ui/slint/blob/master/LICENSE.md" { "say they use Slint" } ". Closed-source embedded devices need the paid license." } }
                            tr { th scope="row" { "GPUI" } td { "Web; iOS is experimental" } td { "Apache 2.0" } td { a href="https://github.com/zed-industries/gpui" { "Pre-1.0" } ", and it changes along with the Zed editor." } }
                        }
                    }
@@ -246,11 +246,11 @@ pub fn body(site_url: &str, shot: impl Fn(&str) -> String) -> Markup {
 
                h2 id="apps" { "Apps built with each one" }
                p {
-                   "An established app is a good sign that a framework can handle more than a demo. We searched the Cargo files of the projects in this directory that are on GitHub. The numbers count projects that list the framework as a dependency, sometimes for only one of their apps."
+                   "An established app is a good sign that a framework can handle more than a demo. We searched the Cargo files of the projects in this directory that are on GitHub. The numbers count projects that list the framework as a dependency, including forks of GPUI, and sometimes for only one of their apps or tools."
                }
                ul {
                    li { strong { "Tauri" } " (31 projects): " (links(&[("yaak", "Yaak"), ("jan", "Jan"), ("en-croissant", "En Croissant"), ("modrinth-app", "Modrinth App"), ("vibe", "Vibe")])) "." }
-                   li { strong { "egui" } " (26): " (links(&[("rerun", "Rerun"), ("photocraft", "PhotoCraft"), ("solidcraft", "SolidCraft"), ("rustgis", "RustGIS"), ("ruffle", "Ruffle’s desktop player")])) "." }
+                   li { strong { "egui" } " (27): " (links(&[("rerun", "Rerun"), ("photocraft", "PhotoCraft"), ("solidcraft", "SolidCraft"), ("rustgis", "RustGIS"), ("ruffle", "Ruffle’s desktop player")])) "." }
                    li { strong { "Iced" } " (13): " (links(&[("sniffnet", "Sniffnet"), ("halloy", "Halloy"), ("ludusavi", "Ludusavi"), ("liana", "Liana")])) ". Four of them, including " (link("cosmic-files", "COSMIC Files")) ", use " a href="https://github.com/pop-os/libcosmic" { "libcosmic" } ", a toolkit based on Iced." }
                    li { strong { "GPUI" } " (9): " (links(&[("zed", "Zed"), ("sonora", "Sonora"), ("kopuz", "Kopuz")])) ". Discord’s new Rust desktop app, " (link("discord", "now in early access")) ", uses it too." }
                    li { strong { "Slint" } " (3): " (links(&[("concat", "Concat"), ("szyszka", "Szyszka"), ("hoardling", "Hoardling")])) "." }
@@ -260,7 +260,7 @@ pub fn body(site_url: &str, shot: impl Fn(&str) -> String) -> Markup {
 
                h2 id="method" { "How we tested" }
                p {
-                   "We used Rust 1.100.1 on a 12-core Linux server and each framework’s default features. Times and memory are the middle of seven runs of the normal release build. "
+                   "We used Rust 1.100.1 on a 12-core Linux server, which was also running other work, and each framework’s default features. Times and memory are the middle of seven runs of the normal release build. "
                    "The clock stopped when the task list appeared on screen. Memory covers every process the app started, five seconds later, and counts shared libraries in proportion."
                }
                p {
