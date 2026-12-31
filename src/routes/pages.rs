@@ -165,6 +165,19 @@ pub async fn rewrites_guide(State(state): State<SharedState>, headers: HeaderMap
     .await
 }
 
+pub async fn gui_guide(State(state): State<SharedState>, headers: HeaderMap) -> Result<Response, AppError> {
+    cached_html(&state, &headers, "/guides/rust-gui-frameworks".into(), || async {
+        Ok(page(
+            &state,
+            crate::views::gui_guide::TITLE,
+            crate::views::gui_guide::DESCRIPTION,
+            "/guides/rust-gui-frameworks",
+            crate::views::gui_guide::body(&state.cfg.site_url, |id| state.asset_url(&format!("guides/gui/{id}.png"))),
+        ))
+    })
+    .await
+}
+
 pub async fn windows_guide(State(state): State<SharedState>, headers: HeaderMap) -> Result<Response, AppError> {
     cached_html(&state, &headers, "/guides/rust-apps-for-windows".into(), || async {
         Ok(page(

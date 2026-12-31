@@ -1,0 +1,15 @@
+[package]
+name = "tasks-gpui"
+version = "0.1.0"
+edition = "2024"
+[dependencies]
+gpui-kit = "=1.2.0"
+
+[profile.small]
+inherits = "release"
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+

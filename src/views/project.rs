@@ -352,6 +352,14 @@ fn reading(p: &Project) -> Markup {
             "What 42 apps and tools were written in before, and what changed.",
         ));
     }
+    if matches!(p.slug.as_str(), "tauri" | "dioxus" | "egui") {
+        guides.push((
+            "gui-guide-title",
+            "rust-gui-frameworks",
+            "Rust GUI frameworks compared",
+            "The same app in Tauri, Dioxus, egui, Iced, Slint and GPUI: size, memory and startup.",
+        ));
+    }
     if super::windows_guide::lists(&p.slug) {
         guides.push((
             "windows-guide-title",

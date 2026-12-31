@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-31
+
+- Add a guide comparing Rust GUI frameworks: one small task list app built with Tauri, Dioxus, egui, Iced, Slint and GPUI, with program size, memory, startup time, behaviour with 5,000 rows, what each app tells a screen reader, platforms, licenses, and which projects in this directory use each one. The source of all six apps is in `assets/examples/gui-frameworks-v1`. Linked from the guides list, the Frameworks category and the Tauri, Dioxus and egui listings.
+
 ## 2026-12-30
 
 - Add a page in Spanish, `/es/aplicaciones-hechas-en-rust`: 38 apps written mostly in Rust that have a Spanish interface, by job, with the share of each app's text that is translated in its newest release, where it runs and which six start in English. We counted the translation files on December 30, 2026. It also names well-known apps with no Spanish yet and says how much of Discord and Spotify is Rust. Linked from the homepage's popular apps section, the guides list and the Windows guide.
