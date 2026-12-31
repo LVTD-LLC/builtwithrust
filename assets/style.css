@@ -290,6 +290,10 @@ p { margin: 0; }
 .python-guide li + li { margin-top: 12px; }
 .python-guide p a, .python-guide li a, .python-guide td a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
 .python-guide .task-table { min-width: 640px; }
+.gui-shots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.gui-shots figure { margin: 0; }
+.gui-shots img { display: block; width: 100%; height: auto; border: 1px solid var(--border-strong); border-radius: 8px; }
+.gui-shots figcaption { margin-top: 6px; }
 .windows-guide .task-table td:last-child, .rustscan-context .task-table code { white-space: nowrap; }
 .python-guide .task-table th:first-child { width: auto; }
 .windows-guide .task-table td:nth-child(2) { width: 27%; }

@@ -1163,12 +1163,15 @@ async fn standalone_guides_are_discoverable_canonical_and_cached_without_filter_
         "meilisearch",
         "tuwunel",
         "rustpad",
+        "tauri",
+        "egui",
         "unrelated-tool",
     ] {
         let (status, _, _) = send(&app, admin_json("POST", "/api/admin/projects", sample_project(slug))).await;
         assert_eq!(status, StatusCode::OK);
     }
     for (path, headline, published, projects) in [
+        ("/guides/rust-gui-frameworks", builtwithrust::views::gui_guide::TITLE, "2026-12-31", vec!["tauri", "egui"]),
         ("/guides/apps-rewritten-in-rust", builtwithrust::views::rewrites_guide::TITLE, "2026-12-29", vec!["lapce"]),
         (
             "/guides/rust-apps-for-windows",
@@ -1314,6 +1317,14 @@ async fn standalone_guides_are_discoverable_canonical_and_cached_without_filter_
         assert!(body.contains("<html lang=\"en\">") && body.contains("<header class=\"site-header\">"));
     }
     assert!(send(&app, get("/sitemap.xml")).await.2.contains(&format!("<loc>http://test.local{path}</loc>")));
+    // Every screenshot in the GUI framework guide is embedded, and its results cover all six frameworks.
+    let gui = send(&app, get("/guides/rust-gui-frameworks")).await.2;
+    assert_eq!(gui.matches("<th scope=\"row\">").count(), 6 * 3);
+    for id in ["tauri", "dioxus", "egui", "iced", "slint", "gpui"] {
+        let image = state.asset_url(&format!("guides/gui/{id}.png"));
+        assert!(gui.contains(&format!("src=\"{image}\"")), "{id}");
+        assert_eq!(send(&app, get(&image)).await.0, StatusCode::OK, "{id}");
+    }
     // The rewrites guide's title promises 42 projects; keep its tables and counts in step.
     let rewrites = send(&app, get("/guides/apps-rewritten-in-rust")).await.2;
     assert_eq!(rewrites.matches("<th scope=\"row\">").count(), 10 + 22 + 4);
@@ -1326,7 +1337,7 @@ async fn standalone_guides_are_discoverable_canonical_and_cached_without_filter_
     assert_eq!(status, StatusCode::OK);
     assert!(body.contains("rel=\"canonical\" href=\"http://test.local/guides\""));
     assert!(body.contains("\"@type\":\"CollectionPage\""));
-    assert!(body.contains("\"dateModified\":\"2026-12-29\""));
+    assert!(body.contains("\"dateModified\":\"2026-12-31\""));
     assert_eq!(body.matches("<h1>").count(), 1);
     assert!(state.cache.get("/guides").is_some());
     let conditional =

@@ -1,0 +1,19 @@
+<!doctype html><meta charset="utf-8"><title>Tasks</title>
+<style>html,body{height:100%;margin:0}body{font:14px sans-serif}.app{display:flex;flex-direction:column;gap:8px;height:100%;box-sizing:border-box;padding:12px}.new{display:flex;gap:8px}.new input{flex:1}.list{flex:1;overflow:auto}label{display:block;padding:3px 0}</style>
+<div class="app"><form class="new"><input id="draft" placeholder="New task"><button>Add</button></form><div id="left"></div><div class="list" id="list"></div></div>
+<script>
+const { invoke } = window.__TAURI__.core;
+const list = document.getElementById("list"), draft = document.getElementById("draft"), left = document.getElementById("left");
+const count = () => left.textContent = list.querySelectorAll("input:not(:checked)").length + " left";
+function row([name, done], index) {
+  const label = document.createElement("label"), box = document.createElement("input");
+  box.type = "checkbox"; box.checked = done;
+  box.onchange = () => { invoke("toggle", { index, done: box.checked }); count(); };
+  label.append(box, " " + name); list.append(label);
+}
+document.querySelector("form").onsubmit = (e) => {
+  e.preventDefault(); if (!draft.value) return;
+  invoke("add", { name: draft.value }); row([draft.value, false], list.children.length); draft.value = ""; count();
+};
+invoke("tasks").then((items) => { items.forEach(row); count(); });
+</script>

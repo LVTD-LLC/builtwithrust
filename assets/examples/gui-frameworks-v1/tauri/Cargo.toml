@@ -1,0 +1,19 @@
+[package]
+name = "tasks-tauri"
+version = "0.1.0"
+edition = "2024"
+[build-dependencies]
+tauri-build = "=2.8.1"
+[dependencies]
+tauri = "=2.13.1"
+[features]
+custom-protocol = ["tauri/custom-protocol"]
+
+[profile.small]
+inherits = "release"
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+
