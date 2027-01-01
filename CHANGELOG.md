@@ -1,5 +1,9 @@
 # Changelog
 
+## 2027-01-01 — Copyright year
+
+- Show the current year automatically in the directory footer.
+
 ## 2027-01-01
 
 - Add a guide comparing Rust frontend frameworks: one small task list web app built with Leptos, Dioxus, Yew and Sycamore, with React for reference. It compares download size, load time on a slow connection, update speed with 1,000 and 5,000 rows, server rendering, licenses and release activity, and shows settings that make the download smaller. The source is in `assets/examples/frontend-frameworks-v1`. Linked from the guides list, the Frameworks category and the Leptos and Dioxus listings.
