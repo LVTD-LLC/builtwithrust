@@ -1165,12 +1165,14 @@ async fn standalone_guides_are_discoverable_canonical_and_cached_without_filter_
         "rustpad",
         "tauri",
         "egui",
+        "leptos",
         "unrelated-tool",
     ] {
         let (status, _, _) = send(&app, admin_json("POST", "/api/admin/projects", sample_project(slug))).await;
         assert_eq!(status, StatusCode::OK);
     }
     for (path, headline, published, projects) in [
+        ("/guides/rust-frontend-frameworks", builtwithrust::views::frontend_guide::TITLE, "2027-01-01", vec!["leptos"]),
         ("/guides/rust-gui-frameworks", builtwithrust::views::gui_guide::TITLE, "2026-12-31", vec!["tauri", "egui"]),
         ("/guides/apps-rewritten-in-rust", builtwithrust::views::rewrites_guide::TITLE, "2026-12-29", vec!["lapce"]),
         (
@@ -1337,7 +1339,7 @@ async fn standalone_guides_are_discoverable_canonical_and_cached_without_filter_
     assert_eq!(status, StatusCode::OK);
     assert!(body.contains("rel=\"canonical\" href=\"http://test.local/guides\""));
     assert!(body.contains("\"@type\":\"CollectionPage\""));
-    assert!(body.contains("\"dateModified\":\"2026-12-31\""));
+    assert!(body.contains("\"dateModified\":\"2027-01-01\""));
     assert_eq!(body.matches("<h1>").count(), 1);
     assert!(state.cache.get("/guides").is_some());
     let conditional =
