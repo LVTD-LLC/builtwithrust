@@ -202,6 +202,7 @@ pub fn chooser(site_url: &str, projects: &[Project]) -> Markup {
                 }
             }
             p {
+                "Choosing a frontend framework? " a href="/guides/rust-frontend-frameworks" { "We built the same web app with Leptos, Dioxus, Yew and Sycamore" } " and compared download size, load time and update speed. "
                 "Building a desktop app? " a href="/guides/rust-gui-frameworks" { "We built the same one with Tauri, Dioxus, egui, Iced, Slint and GPUI" } " and compared size, memory, startup and screen-reader support. "
                 "For native desktop interfaces without a webview, "
                 a href="https://github.com/iced-rs/iced" { "Iced" } " (0.14.0, December 2025) and "

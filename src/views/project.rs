@@ -360,6 +360,14 @@ fn reading(p: &Project) -> Markup {
             "The same app in Tauri, Dioxus, egui, Iced, Slint and GPUI: size, memory and startup.",
         ));
     }
+    if matches!(p.slug.as_str(), "leptos" | "dioxus") {
+        guides.push((
+            "frontend-guide-title",
+            "rust-frontend-frameworks",
+            "Rust frontend frameworks compared",
+            "The same web app in Leptos, Dioxus, Yew and Sycamore: download size, load time and updates.",
+        ));
+    }
     if super::windows_guide::lists(&p.slug) {
         guides.push((
             "windows-guide-title",

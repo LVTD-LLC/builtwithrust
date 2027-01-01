@@ -165,6 +165,19 @@ pub async fn rewrites_guide(State(state): State<SharedState>, headers: HeaderMap
     .await
 }
 
+pub async fn frontend_guide(State(state): State<SharedState>, headers: HeaderMap) -> Result<Response, AppError> {
+    cached_html(&state, &headers, "/guides/rust-frontend-frameworks".into(), || async {
+        Ok(page(
+            &state,
+            crate::views::frontend_guide::TITLE,
+            crate::views::frontend_guide::DESCRIPTION,
+            "/guides/rust-frontend-frameworks",
+            crate::views::frontend_guide::body(&state.cfg.site_url),
+        ))
+    })
+    .await
+}
+
 pub async fn gui_guide(State(state): State<SharedState>, headers: HeaderMap) -> Result<Response, AppError> {
     cached_html(&state, &headers, "/guides/rust-gui-frameworks".into(), || async {
         Ok(page(
