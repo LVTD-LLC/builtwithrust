@@ -215,6 +215,19 @@ pub fn ip_hash(ip: &str) -> String {
     hex::encode(&Sha256::digest(format!("bwr:{ip}").as_bytes())[..12])
 }
 
+fn valid_email(email: &str) -> bool {
+    email.len() <= 254
+        && !email.contains(char::is_whitespace)
+        && !email.chars().any(char::is_control)
+        && email.split_once('@').is_some_and(|(local, domain)| {
+            !local.is_empty()
+                && local.len() <= 64
+                && !domain.contains('@')
+                && domain.split('.').count() >= 2
+                && domain.split('.').all(|label| !label.is_empty())
+        })
+}
+
 async fn terms(
     axum::extract::State(state): axum::extract::State<SharedState>,
     headers: HeaderMap,
@@ -222,14 +235,14 @@ async fn terms(
     cached_html(&state, &headers, "terms".into(), || async {
         Ok(page(&state, "Terms", "The terms for using Built with Rust, submitting a project and paying for featured placement.", "/terms", maud::html! {
             h1 { "Terms" }
-            p class="muted small" { "Last updated December 22, 2026" }
+            p class="muted small" { "Last updated January 2, 2027" }
             p { "Built with Rust is a directory of websites, apps and tools made with Rust, run by Rasul Kireev. By using the site you agree to these terms." }
             h2 { "Using the site" }
             p { "Browsing is free and needs no account. Listings, guides and job postings are provided for information. We check them when they are published, but projects change, so confirm details such as licenses, pricing and job terms with the project or employer before relying on them." }
             p { "Do not use the site to break the law, to interfere with its operation, or to submit spam or misleading information. The " code { "/api/" } " paths are not a public API." }
             h2 { "Submitting a project" }
             p { "Anyone can submit a project. Only submit information you are allowed to share. Every submission is reviewed, and we decide what is listed. We may edit a listing for accuracy and style, decline a submission, or remove a listing at any time." }
-            p { "If you give an email address with a submission, we use it only to tell you about that submission." }
+            p { "We require an email address for project submissions. We use it only to contact you about your submission." }
             h2 { "Featured placement" }
             p { "Featuring a project or a job is optional and paid once through Stripe at the price shown before checkout. Featured placement lasts 7 days and is labeled as featured. Payment does not buy a listing, a review outcome or a position in the unpaid results." }
             p { "Placement for a project starts once the submission is approved and paid. If a paid submission is rejected, the payment is refunded." }
@@ -256,6 +269,7 @@ async fn privacy(
             p { "We use PostHog for site analytics and Sentry to diagnose errors and performance problems. Sentry receives technical error stacks, sampled performance traces, structured operational logs and application metrics." }
             p { "On public directory pages without a query string or fragment, Sentry may record a masked session replay. Text and inputs are masked, media is blocked, and request bodies are not recorded. Replay is disabled on submission, newsletter and payment pages. Browser profiling is sampled on supported browsers." }
             p { "We do not intentionally send email addresses, credentials, form contents or search queries to Sentry. Monitoring data is used to operate and improve this site, not for advertising." }
+            p { "Project submissions require an email address. We use it for updates about your submission, not to subscribe you to the newsletter." }
             p { "Newsletter signup uses double opt-in. You can unsubscribe using the link in each newsletter." }
             p { "Questions or data requests: " a href="mailto:rasul@builtwithrust.com" { "rasul@builtwithrust.com" } }
         }))

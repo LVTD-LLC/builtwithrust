@@ -642,8 +642,8 @@ pub fn submit_form(error: Option<&str>, form: &crate::routes::api::SubmitForm, p
                 label { "Project Twitter/X URL (optional)"
                     input type="url" name="twitter_url" placeholder="https://x.com/project" value=(form.twitter_url);
                 }
-                label { "Your email " span class="muted" { "(optional, so we can tell you when it is listed)" }
-                    input type="email" name="email" value=(form.email) placeholder="you@example.com";
+                label { "Your email" span class="req" { "*" } span class="muted" { " We’ll let you know when your project is listed." }
+                    input type="email" name="email" required maxlength="254" autocomplete="email" value=(form.email) placeholder="you@example.com";
                 }
                 label { "Anything we should know? " span class="muted" { "(optional)" }
                     textarea name="note" rows="4" placeholder="How do you know it is built with Rust? Which parts? Any links to blog posts or repos help."{ (form.note) }

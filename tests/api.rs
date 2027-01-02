@@ -340,6 +340,14 @@ async fn submission_flow() {
     let (status, _, body) = send(&app, form("/submit", "url=not-a-url")).await;
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
     assert!(body.contains("full URL"));
+    for suffix in ["", "&email=", "&email=++", "&email=nope", "&email=a@@b.co"] {
+        let payload = format!("url=https%3A%2F%2Fgood.example{suffix}");
+        let (status, _, body) = send(&app, form("/submit", &payload)).await;
+        assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+        assert!(body.contains("Please enter a valid email address."));
+    }
+    let (_, _, page) = send(&app, get("/submit")).await;
+    assert!(page.contains(r#"type="email" name="email" required"#));
     // Good.
     let (status, headers, _) =
         send(&app, form("/submit", "url=https%3A%2F%2Fgood.example&email=a%40b.co&note=hi&repo_url=https://github.com/example/good&twitter_url=https://x.com/good")).await;
@@ -351,6 +359,7 @@ async fn submission_flow() {
     let subs: Vec<Value> = serde_json::from_str(&body).unwrap();
     assert_eq!(subs.len(), 1, "honeypot submission must not be stored");
     assert_eq!(subs[0]["url"], "https://good.example");
+    assert_eq!(subs[0]["email"], "a@b.co");
     assert_eq!(subs[0]["repo_url"], "https://github.com/example/good");
     assert_eq!(subs[0]["twitter_url"], "https://x.com/good");
     assert_eq!(subs[0]["status"], "pending");
@@ -370,10 +379,10 @@ async fn submission_flow() {
 
     // Rate limit: 5 per day per IP.
     for _ in 0..4 {
-        let (status, _, _) = send(&app, form("/submit", "url=https%3A%2F%2Fx.example")).await;
+        let (status, _, _) = send(&app, form("/submit", "url=https%3A%2F%2Fx.example&email=a%40b.co")).await;
         assert_eq!(status, StatusCode::SEE_OTHER);
     }
-    let (status, _, body) = send(&app, form("/submit", "url=https%3A%2F%2Fx.example")).await;
+    let (status, _, body) = send(&app, form("/submit", "url=https%3A%2F%2Fx.example&email=a%40b.co")).await;
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
     assert!(body.contains("try again tomorrow"));
 }

@@ -54,8 +54,8 @@ pub async fn submit(
         return Ok(render_err("Please enter a full URL starting with http:// or https://."));
     }
     let email = form.email.trim();
-    if !email.is_empty() && (!email.contains('@') || email.len() > 254) {
-        return Ok(render_err("That email address does not look right."));
+    if !super::valid_email(email) {
+        return Ok(render_err("Please enter a valid email address."));
     }
     let repo = form.repo_url.trim();
     let twitter = form.twitter_url.trim();
@@ -76,23 +76,19 @@ pub async fn submit(
     let id = db::create_submission(
         &state.pool,
         url,
-        (!email.is_empty()).then_some(email),
+        Some(email),
         (!note.is_empty()).then_some(note.as_str()),
         Some(&hash),
         ((!repo.is_empty()).then_some(repo), (!twitter.is_empty()).then_some(twitter)),
         form.feature.is_some(),
     )
     .await?;
-    state.posthog.capture(
-        "submission_created",
-        &hash,
-        json!({ "submission_id": id, "url": url, "has_email": !email.is_empty() }),
-    );
+    state.posthog.capture("submission_created", &hash, json!({ "submission_id": id, "url": url, "has_email": true }));
     if form.feature.is_some()
         && let Some(stripe) = &state.stripe
     {
         let thanks = format!("{}/submit/thanks", state.cfg.site_url);
-        let checkout = stripe.create_checkout_session(&id.to_string(), "metadata[submission_id]", (!email.is_empty()).then_some(email), &thanks, &thanks)
+        let checkout = stripe.create_checkout_session(&id.to_string(), "metadata[submission_id]", Some(email), &thanks, &thanks)
             .await.map_err(|_| AppError::Status(StatusCode::BAD_GATEWAY, "Your submission is saved for review, but checkout could not start. You can feature the project once listed.".into()))?;
         db::register_submission_checkout(&state.pool, id, &checkout.id).await?;
         return Ok(Redirect::to(&checkout.url).into_response());

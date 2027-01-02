@@ -1,5 +1,9 @@
 # Changelog
 
+## 2027-01-02
+
+- Require a contact email for new project submissions and clarify how it is used.
+
 ## 2027-01-01 — Copyright year
 
 - Show the current year automatically in the directory footer.
