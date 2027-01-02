@@ -123,17 +123,7 @@ pub async fn subscribe(State(state): State<SharedState>, headers: HeaderMap, For
         return success();
     }
     let email = input.email.trim();
-    let valid = email.len() <= 254
-        && !email.contains(char::is_whitespace)
-        && !email.chars().any(char::is_control)
-        && email.split_once('@').is_some_and(|(local, domain)| {
-            !local.is_empty()
-                && local.len() <= 64
-                && !domain.contains('@')
-                && domain.split('.').count() >= 2
-                && domain.split('.').all(|label| !label.is_empty())
-        });
-    if !valid {
+    if !super::valid_email(email) {
         track(&state, ip, &headers, "invalid_email");
         return form_response(
             &state,
